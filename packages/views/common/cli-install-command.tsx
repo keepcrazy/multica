@@ -51,33 +51,41 @@ export interface CliInstallCommandLabels {
 export function CliInstallCommand({
   labels,
   classNames,
+  appleSilicon,
   children,
 }: {
   labels: CliInstallCommandLabels;
   /** Palette overrides for surfaces that do not use the product tokens. */
   classNames?: { list?: string; trigger?: string };
+  appleSilicon?: { label: string; command: string; onSelect: (selected: boolean) => void };
   children: (command: string) => ReactNode;
 }) {
+  const platforms = appleSilicon ? (["appleSilicon", ...PLATFORMS] as const) : PLATFORMS;
   return (
-    <Tabs defaultValue={PLATFORMS[0]}>
+    <Tabs
+      defaultValue={platforms[0]}
+      onValueChange={appleSilicon && ((value) => appleSilicon.onSelect(value === "appleSilicon"))}
+    >
       <TabsList
         aria-label={labels.group}
         activateOnFocus
         className={classNames?.list}
       >
-        {PLATFORMS.map((platform) => (
+        {platforms.map((platform) => (
           <TabsTrigger
             key={platform}
             value={platform}
             className={classNames?.trigger}
           >
-            {labels[platform]}
+            {platform === "appleSilicon" ? appleSilicon?.label : labels[platform]}
           </TabsTrigger>
         ))}
       </TabsList>
-      {PLATFORMS.map((platform) => (
+      {platforms.map((platform) => (
         <TabsContent key={platform} value={platform}>
-          {children(CLI_INSTALL_COMMANDS[platform])}
+          {platform === "appleSilicon"
+            ? appleSilicon && children(appleSilicon.command)
+            : children(CLI_INSTALL_COMMANDS[platform])}
         </TabsContent>
       ))}
     </Tabs>
