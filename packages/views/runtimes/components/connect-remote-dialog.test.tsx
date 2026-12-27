@@ -71,6 +71,8 @@ const wsEventState = vi.hoisted(() => ({
 
 const WINDOWS_CMD =
   "irm https://raw.githubusercontent.com/multica-ai/multica/main/scripts/install.ps1 | iex";
+const DSH_CLI = '"$HOME/.local/share/multica-dsh/dsh-v0.17.4/multica"';
+const SELF_HOST_SETUP = "setup self-host --server-url https://api.example.com --app-url https://app.example.com";
 
 vi.mock("@multica/core/realtime", () => ({
   useWSEvent: (_event: string, handler: (payload: unknown) => void) => {
@@ -168,6 +170,7 @@ describe("ConnectRemoteDialog", () => {
   it("uses cloud setup commands by default", () => {
     const { baseElement } = renderDialog();
 
+    expect(screen.queryByRole("tab", { name: "Mac (Apple silicon)" })).not.toBeInTheDocument();
     expect(baseElement).toHaveTextContent("multica setup");
     expect(baseElement).not.toHaveTextContent("multica setup self-host");
     expect(baseElement).toHaveTextContent(
@@ -178,22 +181,33 @@ describe("ConnectRemoteDialog", () => {
     );
   });
 
-  it("uses self-host daemon URLs from runtime config", () => {
+  it("copies the pinned Apple silicon installer and uses that binary for self-host setup", async () => {
+    const user = userEvent.setup();
     const { baseElement } = renderDialog({
       daemonSetupTarget: "self_host",
       daemonServerUrl: "https://api.example.com/",
       daemonAppUrl: "https://app.example.com/",
     });
 
-    expect(baseElement).toHaveTextContent(
-      "multica setup self-host --server-url https://api.example.com --app-url https://app.example.com",
-    );
-    expect(baseElement).toHaveTextContent(
-      "multica config set server_url https://api.example.com",
-    );
-    expect(baseElement).toHaveTextContent(
-      "multica config set app_url https://app.example.com",
-    );
+    const [installCopy, setupCopy] = screen.getAllByRole("button", { name: "Copy" });
+    await user.click(installCopy!);
+    expect(clipboard.copyText).toHaveBeenLastCalledWith(expect.stringContaining(
+      "https://github.com/keepcrazy/multica/releases/download/dsh-v0.17.4/install-dsh-macos.sh",
+    ));
+    await user.click(setupCopy!);
+    expect(clipboard.copyText).toHaveBeenLastCalledWith(`${DSH_CLI} ${SELF_HOST_SETUP}`);
+    expect(baseElement).toHaveTextContent(`${DSH_CLI} config set server_url https://api.example.com`);
+    expect(baseElement).toHaveTextContent(`${DSH_CLI} config set app_url https://app.example.com`);
+    expect(baseElement).toHaveTextContent(`${DSH_CLI} daemon start`);
+
+    await user.click(screen.getByRole("tab", { name: "Intel Mac / Linux" }));
+    expect(screen.getByText("The official CLI can connect this machine but does not support native DSH.")).toBeVisible();
+    expect(screen.getByText(/raw\.githubusercontent\.com\/multica-ai\/multica\/main\/scripts\/install\.sh/)).toBeVisible();
+    expect(screen.getByText(`multica ${SELF_HOST_SETUP}`)).toBeVisible();
+
+    await user.click(screen.getByRole("tab", { name: "Windows" }));
+    expect(screen.getByText(WINDOWS_CMD)).toBeVisible();
+    expect(screen.getByText(`multica ${SELF_HOST_SETUP}`)).toBeVisible();
   });
 
   it("withholds setup and token commands until config recovers", () => {
@@ -214,12 +228,8 @@ describe("ConnectRemoteDialog", () => {
       daemonServerUrl: "https://api.example.com",
       daemonAppUrl: "https://app.example.com",
     }));
-    expect(baseElement).toHaveTextContent(
-      "multica setup self-host --server-url https://api.example.com --app-url https://app.example.com",
-    );
-    expect(baseElement).toHaveTextContent(
-      "multica config set server_url https://api.example.com",
-    );
+    expect(baseElement).toHaveTextContent(`${DSH_CLI} ${SELF_HOST_SETUP}`);
+    expect(baseElement).toHaveTextContent(`${DSH_CLI} config set server_url https://api.example.com`);
   });
 
   it.each([

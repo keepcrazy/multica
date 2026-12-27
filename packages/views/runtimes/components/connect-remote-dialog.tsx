@@ -13,6 +13,7 @@ import { Check, ChevronRight, Terminal } from "@multica/ui/icons";
 import { CopyCheckIcon } from "@multica/ui/components/common/copy-check-icon";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "@multica/core/auth";
+import { useConfigStore } from "@multica/core/config";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { runtimeKeys, runtimeListOptions } from "@multica/core/runtimes/queries";
 import { useDaemonSetupCommands } from "@multica/core/runtimes";
@@ -49,6 +50,10 @@ import { useT } from "../../i18n";
 
 type Step = "instructions" | "success";
 
+const DSH_RELEASE = "dsh-v0.17.4";
+const DSH_CLI = `"$HOME/.local/share/multica-dsh/${DSH_RELEASE}/multica"`;
+const DSH_INSTALLER = `installer="$(curl -fsSL https://github.com/keepcrazy/multica/releases/download/${DSH_RELEASE}/install-dsh-macos.sh)" && bash -c "$installer"`;
+
 export function ConnectRemoteDialog({ onClose }: { onClose: () => void }) {
   const wsId = useWorkspaceId();
   const currentUserId = useAuthStore((state) => state.user?.id);
@@ -68,6 +73,7 @@ function WorkspaceConnectDialog({ wsId, currentUserId, onClose }: {
   onClose: () => void;
 }) {
   const [step, setStep] = useState<Step>("instructions");
+  const selfHosted = useConfigStore((s) => s.daemonSetupTarget === "self_host");
   const slug = useWorkspaceSlug();
   const qc = useQueryClient();
   const navigation = useNavigation();
@@ -160,7 +166,7 @@ function WorkspaceConnectDialog({ wsId, currentUserId, onClose }: {
           <AnimatePresence mode="wait" initial={false}>
             <ConnectStepPane key={step} shouldReduceMotion={shouldReduceMotion}>
               {step === "instructions" ? (
-                <InstructionsStep onClose={onClose} />
+                <InstructionsStep key={String(selfHosted)} selfHosted={selfHosted} onClose={onClose} />
               ) : (
                 <SuccessStep
                   shouldReduceMotion={shouldReduceMotion}
@@ -288,9 +294,13 @@ function CommandStep({
 
 // Step 1: Instructions
 
-function InstructionsStep({ onClose }: { onClose: () => void }) {
+function InstructionsStep({ selfHosted, onClose }: { selfHosted: boolean; onClose: () => void }) {
   const { t } = useT("runtimes");
   const commands = useDaemonSetupCommands();
+  const [appleSiliconSelected, setAppleSiliconSelected] = useState(true);
+  const useDSH = selfHosted && appleSiliconSelected;
+  const cli = useDSH ? DSH_CLI : "multica";
+  const withSelectedCli = (cmd: string) => cmd.replace(/^multica(?= )/gm, cli);
   return (
     <>
       <DialogHeader className="px-6 pt-6 pb-2">
@@ -304,14 +314,17 @@ function InstructionsStep({ onClose }: { onClose: () => void }) {
 
       <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
         <div className="space-y-4">
-          {/* Step 1 owns the platform switch: the install command differs by
-              OS, so the user picks instead of us guessing. Step 2's
-              `multica setup` is platform-independent. */}
           <CommandStep n={1} label={t(($) => $.connect.step1_label)}>
             <CliInstallCommand
+              classNames={selfHosted ? { trigger: "px-1.5 text-caption" } : undefined}
+              appleSilicon={selfHosted ? {
+                label: t(($) => $.connect.platform_apple_silicon),
+                command: DSH_INSTALLER,
+                onSelect: setAppleSiliconSelected,
+              } : undefined}
               labels={{
                 group: t(($) => $.connect.platform_group),
-                macosLinux: t(($) => $.connect.platform_macos_linux),
+                macosLinux: selfHosted ? "Intel Mac / Linux" : t(($) => $.connect.platform_macos_linux),
                 windows: t(($) => $.connect.platform_windows),
               }}
             >
@@ -322,13 +335,20 @@ function InstructionsStep({ onClose }: { onClose: () => void }) {
                 />
               )}
             </CliInstallCommand>
+            {selfHosted && (
+              <p className="mt-1.5 text-micro leading-[1.55] text-muted-foreground">
+                {useDSH
+                  ? t(($) => $.connect.dsh_install_hint)
+                  : t(($) => $.connect.official_install_hint)}
+              </p>
+            )}
           </CommandStep>
 
           <div>
             <CommandStep n={2} label={t(($) => $.connect.step2_label)}>
               {commands.status === "ready" ? (
                 <CommandRow
-                  cmd={commands.setupCmd}
+                  cmd={withSelectedCli(commands.setupCmd)}
                   copyAria={t(($) => $.connect.copy_aria)}
                 />
               ) : (
@@ -345,7 +365,7 @@ function InstructionsStep({ onClose }: { onClose: () => void }) {
           {commands.status === "ready" && (
             <>
               <LiveListening />
-              <TroubleshootingDetails tokenCmd={commands.tokenCmd} />
+              <TroubleshootingDetails cli={cli} tokenCmd={withSelectedCli(commands.tokenCmd)} />
             </>
           )}
         </div>
@@ -360,7 +380,7 @@ function InstructionsStep({ onClose }: { onClose: () => void }) {
   );
 }
 
-function TroubleshootingDetails({ tokenCmd }: { tokenCmd: string }) {
+function TroubleshootingDetails({ cli, tokenCmd }: { cli: string; tokenCmd: string }) {
   const { t } = useT("runtimes");
   return (
     <Collapsible className="rounded-lg border border-dashed">
@@ -397,7 +417,7 @@ function TroubleshootingDetails({ tokenCmd }: { tokenCmd: string }) {
                   CODE_LIGATURE_CLASS,
                 )}
               >
-                {"multica daemon status"}
+                {`${cli} daemon status`}
               </code>
             </li>
             <li className="flex items-center gap-1.5">
@@ -409,7 +429,7 @@ function TroubleshootingDetails({ tokenCmd }: { tokenCmd: string }) {
                   CODE_LIGATURE_CLASS,
                 )}
               >
-                {"multica daemon logs -f"}
+                {`${cli} daemon logs -f`}
               </code>
             </li>
           </ul>
