@@ -97,6 +97,8 @@ Open **Runtimes** and go into a runtime's detail page to see that runtime's usag
 
 The runtime page offers `7d`, `30d`, `90d`, and `180d`.
 
+Native DeepSeek Harness (ACP) can complete runs without reporting billable token usage. The runtime detail page shows that usage as unknown, not zero; context-window occupancy is not a billable token count. If a period contains both unreported native runs and measured usage (such as older bridge runs), the page displays only the measured values and marks the figures as partial. Time charts and comparisons that cover incomplete periods are hidden. This coverage indicator applies to completed native runs; failed or cancelled runs without a trustworthy report are not classified by it.
+
 ## Custom prices
 
 When the selected range includes models missing from the price table, the runtime's usage shows a notice above the figures saying how many models have no maintained price and that their tokens are excluded from cost. Click **Set custom prices**, enter each model's input, output, cache-read, and cache-write rates in USD per million tokens, and save. Once every model has a price, an **Edit custom prices** button stays there so you can change them later. To remove a model's price, clear all its fields and save, or click the delete button next to it.

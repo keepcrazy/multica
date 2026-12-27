@@ -408,7 +408,7 @@ API key 與 base URL 都為空時，這一層關閉，不會發出任何上游�
 | CodeBuddy | `MULTICA_CODEBUDDY` | ✓ |
 | Codex | `MULTICA_CODEX` | ✓ |
 | Cursor Agent | `MULTICA_CURSOR` | ✓ |
-| DeepSeek Harness | `MULTICA_DSH` | ✓（取值是 dsh 模型目錄中的 id，例如 `deepseek-official/deepseek-chat`） |
+| DeepSeek Harness | `MULTICA_DSH` | ✓（選定的 DSH 執行時所提供的確切模型 ID） |
 | DevEco Code | `MULTICA_DEVECO` | ✓ |
 | Devin CLI | `MULTICA_DEVIN` | ✓ |
 | Dim | `MULTICA_DIM` | ✓（取值是 dim 模型目錄中的 id） |
@@ -446,6 +446,8 @@ MULTICA_CLAUDE_ARGS=--max-turns 40
 ```
 
 ### DeepSeek Harness 的 profile 安裝
+
+`MULTICA_DSH_PATH` 優先於自動探索，包括 macOS 上優先使用應用程式內附的原生 CLI 的規則。若要繼續使用舊橋接，請指定相容的舊版 CLI。以下 profile 安裝變數僅適用於舊橋接；原生 ACP 不需要也不會安裝橋接 profile。詳見[安裝 AI 代理執行時](/install-agent-runtime#deepseek-harness)。
 
 `MULTICA_DSH_PROFILE_BUNDLE` 指定 `multica` profile 缺失時要安裝的 bundle，多個候選用逗號分隔、按序嘗試，每項可以是 npm 包名、目錄或打包好的 tarball。該變數預設不設定。Multica 驅動的 `--stdio` 協議正是由這個 profile 提供，所以不設定時不會改動 DSH 的安裝，守護程序會報告缺少 profile，不會註冊一個不可用的執行時。
 

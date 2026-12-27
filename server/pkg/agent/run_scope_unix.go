@@ -41,6 +41,8 @@ type runScope struct {
 	waited bool
 	// remaining is what the stop before cmd.Wait could not end.
 	remaining []runScopeProcess
+	// A failed final scan cannot establish that the scope is empty.
+	cleanupUnconfirmed atomic.Bool
 	// joined are the scopes of processes the daemon started on the runtime's
 	// behalf (ACP terminals). Their process groups belong to this scope.
 	joined []*runScope
@@ -146,6 +148,14 @@ func waitOwnedProcessTree(cmd *exec.Cmd) error {
 func waitOwnedProcessLeader(cmd *exec.Cmd) error {
 	awaitLeaderExit(cmd)
 	return reapOwnedLeader(cmd)
+}
+
+// ownedProcessTreeCleanupConfirmed is used before releaseProcessGroup by
+// backends whose terminal result must acknowledge cleanup, including escaped
+// descendants tracked by the run scope rather than just the leader's group.
+func ownedProcessTreeCleanupConfirmed(cmd *exec.Cmd) bool {
+	s := lookupRunScope(cmd)
+	return s != nil && cmd.ProcessState != nil && !s.cleanupUnconfirmed.Load() && len(s.remaining) == 0
 }
 
 // awaitLeaderExit blocks until the leader exits and leaves it unreaped.
@@ -389,6 +399,9 @@ func (s *runScope) stop(gentle, orphans bool) []runScopeProcess {
 		}
 		now := time.Now()
 		if !now.Before(deadline) || (s.stopCtx != nil && s.stopCtx.Err() != nil) {
+			if !orphans && err != nil {
+				s.cleanupUnconfirmed.Store(true)
+			}
 			return targets
 		}
 		if gentle && s.cancelled.Load() {

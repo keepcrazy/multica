@@ -17,6 +17,33 @@ import (
 	"time"
 )
 
+func TestDshACPCancelKillsUncooperativeProcessTree(t *testing.T) {
+	cfg := dshACPFixtureConfig(t, "wait-child")
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	backend, err := New("dsh", cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	session, err := backend.Execute(ctx, cfg.Env["MULTICA_DSH_TEST_PROMPT"], ExecOptions{Cwd: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	store := cfg.Env["MULTICA_DSH_TEST_STORE"]
+	waitForTestFile(t, filepath.Join(store, "prompt-ready"))
+	pid := waitForPidFile(t, filepath.Join(store, "child"))
+	cancel()
+	for range session.Messages {
+	}
+	if result := <-session.Result; result.Status != "cancelled" {
+		t.Fatalf("force-cancel result: %+v", result)
+	}
+	if !waitForProcessGone(pid, 2*time.Second) {
+		_ = syscall.Kill(pid, syscall.SIGKILL)
+		t.Fatalf("fake tool pid %d survived task cancellation", pid)
+	}
+}
+
 // These tests reproduce the shape behind MUL-5467: invoking a CLI that forks a
 // long-lived helper which inherits stdout/stderr.
 //

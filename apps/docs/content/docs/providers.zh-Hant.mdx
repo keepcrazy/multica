@@ -128,7 +128,7 @@ Antigravity 會把 `agy models` 中的推理變體顯示為獨立模型。在模
 
 智能體的自定義參數也可以透過 `--settings` 為本次執行傳入內聯 JSON 或設定檔路徑。只有所選命令的 `--help` 明確列出 `--settings` 時，Multica 才會轉發該參數；如果探測失敗或沒有此選項，則繼續過濾。daemon 全域附加參數仍不能注入設定，協定關鍵參數仍由 Multica 管理。
 
-DeepSeek Harness 的模型目錄由執行時自身提供（`dsh --profile multica --list-models`）。它的模型 id 採用 `provider/model` 形式（例如 `deepseek-official/deepseek-chat`），請從列表中選擇完整 id。
+DeepSeek Harness 的模型目錄由選定的執行時提供。原生 ACP 使用 DSH 所提供的模型 ID 和推理選項。舊橋接使用 `dsh --profile multica --list-models`，模型 ID 採用 `provider/model` 形式（例如 `deepseek-official/deepseek-chat`）。請從列表中選擇正確的 ID。原生與橋接的設定方式見[安裝 AI 代理執行時](/install-agent-runtime#deepseek-harness)。
 
 <Callout type="info">
 各工具的模型名稱不通用。更換 AI 程式設計工具後，原來的模型值在新工具中無效，需要重新選擇。

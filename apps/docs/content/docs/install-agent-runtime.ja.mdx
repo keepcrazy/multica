@@ -129,7 +129,11 @@ TUI だけでなく、`codearts run --model provider/model "OK とだけ返し�
 </Accordion>
 <Accordion title="DeepSeek Harness" id="deepseek-harness">
 
-DSH CLI は、Node.js 20+ をインストールして `npm install -g @deepseek-ai/dsh` を実行するか、CLI を同梱する後述のデスクトップアプリをインストールして入手します。ターミナルの `PATH` に `dsh` がない場合は、以下のコマンドの `dsh` をアプリ内ランチャーの絶対パスに置き換えてください。続いて Multica ランタイムプロファイルを追加します。このバンドルが Multica の利用する `--stdio` プロトコルを提供しており、素の `dsh` だけでは使えない理由でもあります。デーモンを起動する前に `DEEPSEEK_API_KEY` を設定（または dsh の設定に保存）してください。
+**macOS のネイティブ ACP。** 対応する公式の DeepSeek Harness Desktop を標準のアプリケーションディレクトリにインストールし、デーモンが動作するマシンでモデルの認証情報を設定してください。デーモンは `PATH` 上の古い `dsh` よりもアプリ同梱の CLI を優先し、ネイティブ ACP が利用できるか確認します。Multica ブリッジや追加の npm パッケージは不要です。ネイティブのプローブに失敗した場合、デーモンはその失敗を報告し、ブリッジのインストールやプロトコルの切り替えは行いません。Windows の公式インストールにおけるネイティブ対応は未検証です。Windows では下記の従来のブリッジ手順を利用してください。
+
+`MULTICA_DSH_PATH` は自動検出より優先されます。利用したい実行ファイルを指定してください。従来のブリッジを継続する場合は、対応する古い CLI も指定できます。
+
+**従来のブリッジ。** 古い CLI を利用する場合は Node.js 20+ をインストールして `npm install -g @deepseek-ai/dsh` を実行し、ブリッジの `--stdio` プロトコルを提供する Multica ランタイムプロファイルを追加してください。デーモンを起動する前に `DEEPSEEK_API_KEY` を設定（または dsh の設定に保存）してください。
 
 **プロファイルのインストール。** `MULTICA_DSH_PROFILE_BUNDLE` にインストールするバンドルを設定すればデーモンが追加します。手動で行う場合は `dsh plugin --profile multica add <bundle>` を実行します。`<bundle>` は `dsh plugin` が受け付けるもの、つまり npm のパッケージ名、ディレクトリ、パック済み tarball のいずれかで、Multica 自身のブリッジは [multica-ai/dsh-multica-runtime](https://github.com/multica-ai/dsh-multica-runtime) にあります。これはまだ公開 npm レジストリに公開されていないため（[multica#6936](https://github.com/multica-ai/multica/issues/6936)）、現時点でセルフホストのチームはそのリポジトリからビルドし、変数をビルド出力のディレクトリに向けます。デーモンを動かすマシンとビルドしたマシンが別なら、`npm pack` が生成する tarball を指定してください。ブリッジが公開されれば、パッケージ名を指定するのが最も簡単になります。
 
@@ -145,7 +149,7 @@ DSH CLI は、Node.js 20+ をインストールして `npm install -g @deepseek-
 "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh" --profile multica --probe
 ```
 
-`PATH` 上の `dsh` とコミュニティ版アプリは、どちらもこのランチャーより優先されます。それでもこのランチャーを使う場合や、アプリを別の場所にインストールした場合は、`MULTICA_DSH_PATH` にその絶対パスを指定してください。
+macOS では、`MULTICA_DSH_PATH` が未設定の場合、デーモンは `PATH` 上の `dsh` やコミュニティ版アプリよりもこのランチャーを優先します。アプリを別の場所にインストールした場合は、`MULTICA_DSH_PATH` にその絶対パスを指定してください。
 
 **コミュニティ版 DSH Desktop。** デーモンはこのアプリが生成する CLI シムも、アプリ自身のユーザーデータディレクトリから探します。macOS は `~/Library/Application Support/DSH Desktop`、Windows は `%APPDATA%\DSH Desktop` です。Windows のそれはローミングのアプリケーションデータであり、インストール先ではありません。アプリ自体は Program Files または `%LOCALAPPDATA%\Programs` に入りますが、駆動される CLI はユーザーごとの他の状態と同じ場所に置かれます。これらのパスのバージョン部分は生成された ID なので、デーモンは列挙して最新のものを優先します。PATH に他のものは必要ありません。生成されたシムはアプリ同梱のランタイムを絶対パスで起動します。DSH Desktop が既定以外の場所にある場合は `MULTICA_DSH_PATH` でそのシムを指定してください。
 
@@ -153,7 +157,7 @@ DSH CLI は、Node.js 20+ をインストールして `npm install -g @deepseek-
 
 プローブが、インストール済みの DSH と要件が合わないため `@multica-ai/dsh-runtime` を読み込まなかったと報告した場合は、マニフェストをバックアップし、Multica ブリッジを互換性のあるビルドに更新してください。更新後に `dsh --profile multica --probe` を再実行します。
 
-デーモンは `dsh --profile multica --probe` が成功した場合のみ DeepSeek Harness を登録します。`/health` の診断では、プロファイルの欠落、確認済みの手動修復、プロトコルの非互換、プローブの一時的な利用不可を区別します。起動失敗時には、検出した CLI バージョン、マニフェストの場所、取得できた機密情報を除去した診断出力を示します。
+従来のブリッジを利用する場合、デーモンは `dsh --profile multica --probe` が成功した場合のみ DeepSeek Harness を登録します。`/health` の診断では、プロファイルの欠落、確認済みの手動修復、プロトコルの非互換、プローブの一時的な利用不可を区別します。起動失敗時には、検出した CLI バージョン、マニフェストの場所、取得できた機密情報を除去した診断出力を示します。
 
 </Accordion>
 <Accordion title="Devin CLI" id="devin-cli">

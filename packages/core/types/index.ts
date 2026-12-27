@@ -98,6 +98,7 @@ export type {
   UpdateSkillRequest,
   SetAgentSkillsRequest,
   RuntimeUsage,
+  RuntimeUsageReport,
   RuntimeRateLimitWindowKind,
   RuntimeRateLimitStatus,
   RuntimeRateLimitWindow,

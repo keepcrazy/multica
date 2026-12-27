@@ -408,7 +408,7 @@ Linux と macOS で Pi または omp の実行をキャンセルすると、ラ�
 | CodeBuddy | `MULTICA_CODEBUDDY` | ✓ |
 | Codex | `MULTICA_CODEX` | ✓ |
 | Cursor Agent | `MULTICA_CURSOR` | ✓ |
-| DeepSeek Harness | `MULTICA_DSH` | ✓（値は dsh のモデルカタログにある ID。例: `deepseek-official/deepseek-chat`） |
+| DeepSeek Harness | `MULTICA_DSH` | ✓（選択した DSH ランタイムが公開する正確なモデル ID） |
 | DevEco Code | `MULTICA_DEVECO` | ✓ |
 | Devin CLI | `MULTICA_DEVIN` | ✓ |
 | Dim | `MULTICA_DIM` | ✓（値は dim のモデルカタログにある ID） |
@@ -446,6 +446,8 @@ MULTICA_CLAUDE_ARGS=--max-turns 40
 ```
 
 ### DeepSeek Harness のプロファイルのインストール
+
+`MULTICA_DSH_PATH` は macOS でアプリ同梱のネイティブ CLI を優先する自動検出よりも優先されます。従来のブリッジを使い続けるには、対応する古い CLI を指定してください。以下のプロファイルインストール用変数は従来のブリッジ専用です。ネイティブ ACP はブリッジのプロファイルを必要とせず、インストールもしません。[エージェントランタイムのインストール](/install-agent-runtime#deepseek-harness)を参照してください。
 
 `MULTICA_DSH_PROFILE_BUNDLE` は、`multica` プロファイルが存在しない場合にインストールするバンドルを指定します。カンマ区切りで複数の候補を順に試し、各項目は npm のパッケージ名、ディレクトリ、またはパック済み tarball です。既定では未設定です。Multica が利用する `--stdio` プロトコルはこのプロファイルが提供するため、未設定の場合は DSH のインストールには手を加えず、デーモンは使用できないランタイムを登録せずにプロファイルの欠落を報告します。
 

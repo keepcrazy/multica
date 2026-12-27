@@ -128,7 +128,7 @@ For Antigravity, use the model picker to select the exact reasoning variant show
 
 Agent custom arguments can also include `--settings` with inline JSON or a settings-file path for that run. Multica forwards it only when the selected command advertises `--settings` in `--help`; if the probe fails or the flag is absent, it remains filtered. Daemon-wide extra arguments still cannot inject settings, and Multica keeps control of protocol-critical flags.
 
-DeepSeek Harness advertises its model catalog from the runtime itself (`dsh --profile multica --list-models`). Its model ids use the `provider/model` form (for example `deepseek-official/deepseek-chat`), so select the full id from the list.
+DeepSeek Harness provides its model catalog through the selected runtime. Native ACP uses the model IDs and reasoning options that DSH advertises. The legacy bridge uses `dsh --profile multica --list-models` and model IDs in `provider/model` form (for example `deepseek-official/deepseek-chat`). Select the exact ID from the list. See [Install AI coding tools](/install-agent-runtime#deepseek-harness) for native and bridge setup.
 
 <Callout type="info">
 Model names are not shared across tools. After switching AI coding tools, the previous model value is invalid in the new tool and needs to be selected again.

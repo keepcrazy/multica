@@ -492,6 +492,8 @@
     "legend_cache_read": "快取讀取",
     "legend_cache_write": "快取寫入",
     "empty_no_usage": "此期間無使用記錄。",
+    "native_unreported": "DeepSeek Harness 已完成執行，但未回報計費用量。Token 數、費用和快取節省未知。",
+    "native_partial": "部分用量：DeepSeek Harness 的部分執行未回報計費用量。這裡只顯示已回報的數值。用量不完整時，不顯示時間圖表和時段對比。",
     "empty_pricing_missing": "記錄到 token，但缺少這些模型的價格：",
     "empty_pricing_hint": "可以設定自定義價格，把它們也納入費用統計。",
     "empty_zero_cost": "記錄到 token，但費用計算結果為 $0。",

@@ -408,7 +408,7 @@ Linux와 macOS에서 Pi 또는 omp 실행을 취소하면 런타임은 2초 동�
 | CodeBuddy | `MULTICA_CODEBUDDY` | ✓ |
 | Codex | `MULTICA_CODEX` | ✓ |
 | Cursor Agent | `MULTICA_CURSOR` | ✓ |
-| DeepSeek Harness | `MULTICA_DSH` | ✓(값은 dsh 모델 카탈로그의 ID, 예: `deepseek-official/deepseek-chat`) |
+| DeepSeek Harness | `MULTICA_DSH` | ✓(선택한 DSH 런타임이 제공하는 정확한 모델 ID) |
 | DevEco Code | `MULTICA_DEVECO` | ✓ |
 | Devin CLI | `MULTICA_DEVIN` | ✓ |
 | Dim | `MULTICA_DIM` | ✓(값은 dim 모델 카탈로그의 ID) |
@@ -446,6 +446,8 @@ MULTICA_CLAUDE_ARGS=--max-turns 40
 ```
 
 ### DeepSeek Harness 프로필 설치
+
+`MULTICA_DSH_PATH`는 macOS에서 앱에 포함된 네이티브 CLI를 우선하는 자동 탐지보다 우선합니다. 기존 브리지를 계속 사용하려면 호환되는 이전 버전의 CLI를 지정하세요. 아래의 프로필 설치 변수는 기존 브리지에만 적용됩니다. 네이티브 ACP는 브리지 프로필을 필요로 하지 않으며 설치하지도 않습니다. [에이전트 런타임 설치](/install-agent-runtime#deepseek-harness)를 참고하세요.
 
 `MULTICA_DSH_PROFILE_BUNDLE`은 `multica` 프로필이 없을 때 설치할 번들을 지정하며, 쉼표로 구분한 여러 후보를 순서대로 시도합니다. 각 항목은 npm 패키지 이름, 디렉터리 또는 패키징된 tarball입니다. 기본값은 설정하지 않는 것입니다. Multica가 사용하는 `--stdio` 프로토콜은 이 프로필이 제공하므로, 설정하지 않으면 DSH 설치를 건드리지 않고 데몬은 사용할 수 없는 런타임을 등록하지 않고 프로필 누락을 보고합니다.
 

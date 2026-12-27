@@ -283,6 +283,11 @@ func ListModels(ctx context.Context, providerType string, runtimeCmd Command) (C
 			return discovered(discoverReasonixModels(callCtx, runtimeCmd))
 		})
 	case "dsh":
+		if runtimeCmd.dshNativeACP {
+			// The daemon owns an isolated discovery patch that is removed when
+			// this call returns. Do not detach its process into cache refreshes.
+			return discovered(discoverDshACPModels(ctx, runtimeCmd))
+		}
 		return cachedDiscoveryWithContext(ctx, discoveryCacheKey(providerType, runtimeCmd), func(callCtx context.Context) (Catalog, error) {
 			return discovered(discoverDshModels(callCtx, runtimeCmd))
 		})

@@ -408,7 +408,7 @@ Chaque outil intégré a une variable de chemin, `MULTICA_<PREFIX>_PATH`. Quand 
 | CodeBuddy | `MULTICA_CODEBUDDY` | ✓ |
 | Codex | `MULTICA_CODEX` | ✓ |
 | Cursor Agent | `MULTICA_CURSOR` | ✓ |
-| DeepSeek Harness | `MULTICA_DSH` | ✓ (un ID du catalogue dsh, par exemple `deepseek-official/deepseek-chat`) |
+| DeepSeek Harness | `MULTICA_DSH` | ✓ (l'identifiant de modèle exact annoncé par le runtime DSH sélectionné) |
 | DevEco Code | `MULTICA_DEVECO` | ✓ |
 | Devin CLI | `MULTICA_DEVIN` | ✓ |
 | Dim | `MULTICA_DIM` | ✓ (un ID du catalogue dim) |
@@ -446,6 +446,8 @@ MULTICA_CLAUDE_ARGS=--max-turns 40
 ```
 
 ### Installation du profil DeepSeek Harness
+
+`MULTICA_DSH_PATH` est prioritaire sur la détection automatique, y compris sur la préférence pour le CLI natif fourni avec Desktop sur macOS. Indiquez un ancien CLI compatible pour continuer à utiliser le pont historique. Les variables d'installation de profil ci-dessous concernent uniquement le pont historique ; ACP natif ne nécessite ni n'installe de profil de pont. Consultez [Installer un runtime d'agent](/install-agent-runtime#deepseek-harness).
 
 `MULTICA_DSH_PROFILE_BUNDLE` est une liste de bundles, séparés par des virgules, à installer dans le profil `multica` lorsque ce profil est absent, essayés dans l'ordre, chaque entrée étant une spécification npm, un répertoire ou une archive tarball empaquetée. Elle n'est pas définie par défaut. C'est ce profil qui fournit le protocole `--stdio` que pilote Multica : si la variable n'est pas définie, l'installation DSH reste intacte et le daemon signale le profil manquant au lieu d'enregistrer un runtime inutilisable.
 

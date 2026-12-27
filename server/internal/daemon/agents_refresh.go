@@ -3,6 +3,7 @@ package daemon
 import (
 	"context"
 	"fmt"
+	"runtime"
 	"sort"
 	"time"
 )
@@ -205,6 +206,12 @@ func (m dshProfileMismatch) forcesEveryTick() bool {
 // live state, so a profile removed before the daemon's first look — or while it
 // was not looking — is caught on the very next tick rather than never.
 func (d *Daemon) dshRuntimeProfileMismatch() dshProfileMismatch {
+	entry, discovered := d.agents()["dsh"]
+	// The bridge profile says nothing about a native runtime. Native ACP
+	// already participates in the normal availability and version refresh.
+	if discovered && isDshNativeACP(runtime.GOOS, entry.Path, d.agentVersion("dsh")) {
+		return dshMismatchNone
+	}
 	registered := d.dshRuntimeRegistered()
 	if registered == dshMulticaProfilePresent() {
 		return dshMismatchNone
@@ -214,7 +221,7 @@ func (d *Daemon) dshRuntimeProfileMismatch() dshProfileMismatch {
 	}
 	// Only worth a round if there is a dsh CLI to register at all: without one
 	// nothing this round does can resolve the mismatch.
-	if _, discovered := d.agents()["dsh"]; discovered {
+	if discovered {
 		return dshMismatchProfileWithoutRuntime
 	}
 	return dshMismatchNone

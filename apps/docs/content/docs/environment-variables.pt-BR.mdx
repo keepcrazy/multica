@@ -408,7 +408,7 @@ Toda ferramenta integrada possui uma variável de caminho, `MULTICA_<PREFIX>_PAT
 | CodeBuddy | `MULTICA_CODEBUDDY` | ✓ |
 | Codex | `MULTICA_CODEX` | ✓ |
 | Cursor Agent | `MULTICA_CURSOR` | ✓ |
-| DeepSeek Harness | `MULTICA_DSH` | ✓ (um ID de modelo do catálogo do dsh, ex.: `deepseek-official/deepseek-chat`) |
+| DeepSeek Harness | `MULTICA_DSH` | ✓ (o ID de modelo exato anunciado pelo runtime DSH selecionado) |
 | DevEco Code | `MULTICA_DEVECO` | ✓ |
 | Devin CLI | `MULTICA_DEVIN` | ✓ |
 | Dim | `MULTICA_DIM` | ✓ (um ID de modelo do catálogo do dim) |
@@ -446,6 +446,8 @@ MULTICA_CLAUDE_ARGS=--max-turns 40
 ```
 
 ### Instalação de perfil do DeepSeek Harness
+
+`MULTICA_DSH_PATH` substitui a detecção automática, inclusive a preferência pela CLI nativa incluída no aplicativo no macOS. Aponte para uma CLI antiga compatível para continuar usando a ponte legada. As variáveis de instalação de perfil abaixo se aplicam apenas à ponte legada; o ACP nativo não exige nem instala um perfil de ponte. Veja [Instalar um runtime de agente](/install-agent-runtime#deepseek-harness).
 
 `MULTICA_DSH_PROFILE_BUNDLE` é uma lista separada por vírgulas de bundles para instalar no perfil `multica` quando esse perfil está ausente, tentados em ordem, onde cada entrada é uma especificação npm, um diretório ou um tarball empacotado. Ela não vem definida por padrão. O protocolo `--stdio` operado pelo Multica é fornecido por esse perfil, então uma variável vazia deixa a instalação do DSH intacta e o daemon relata o perfil ausente em vez de registrar um runtime inutilizável.
 

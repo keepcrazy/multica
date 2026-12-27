@@ -129,7 +129,11 @@ Uma variável `MULTICA_CODEX_PATH` explícita ou um `codex` no `PATH` tem preced
 </Accordion>
 <Accordion title="DeepSeek Harness" id="deepseek-harness">
 
-Obtenha a CLI do DSH pelo npm (instale o Node.js 20+ e execute `npm install -g @deepseek-ai/dsh`) ou com um dos aplicativos de desktop descritos abaixo, que já a incluem. Se `dsh` não estiver no `PATH` do seu terminal, substitua-o nos comandos abaixo pelo caminho absoluto do inicializador do aplicativo. Depois, forneça a ela o perfil de runtime do Multica — o bundle que implementa o protocolo `--stdio` acionado pelo Multica, motivo pelo qual um `dsh` puro não pode ser usado sozinho. Defina `DEEPSEEK_API_KEY` (ou armazene-a nas configurações próprias do dsh) antes de iniciar o daemon.
+**ACP nativo no macOS.** Instale uma versão compatível do DeepSeek Harness Desktop oficial no diretório padrão de aplicativos e configure as credenciais do modelo na máquina do daemon. O daemon dá preferência à CLI incluída no aplicativo em vez de um `dsh` mais antigo no `PATH` e verifica a disponibilidade do ACP nativo. Não é necessário instalar a ponte do Multica ou um pacote npm adicional. Se a sondagem nativa falhar, o daemon reporta a falha sem instalar a ponte nem trocar de protocolo. O suporte nativo à instalação oficial no Windows ainda não foi verificado; no Windows, siga as instruções da ponte legada abaixo.
+
+`MULTICA_DSH_PATH` tem prioridade sobre a detecção automática. Aponte para o executável que deseja usar, inclusive uma CLI antiga compatível se quiser continuar usando a ponte.
+
+**Ponte legada.** Para uma CLI antiga, instale o Node.js 20+ e execute `npm install -g @deepseek-ai/dsh`, depois instale o perfil de runtime do Multica que fornece o protocolo `--stdio` da ponte. Defina `DEEPSEEK_API_KEY` (ou armazene-a nas configurações próprias do dsh) antes de iniciar o daemon.
 
 **Instalando o perfil.** Defina `MULTICA_DSH_PROFILE_BUNDLE` com o bundle a ser instalado e o daemon o adiciona para você, ou adicione você mesmo com `dsh plugin --profile multica add <bundle>`. `<bundle>` é qualquer coisa aceita por `dsh plugin` — um nome de pacote npm, um diretório ou um tarball empacotado — e a ponte do próprio Multica fica em [multica-ai/dsh-multica-runtime](https://github.com/multica-ai/dsh-multica-runtime). Ela ainda não está em um registro npm público ([multica#6936](https://github.com/multica-ai/multica/issues/6936)), então hoje uma equipe auto-hospedada compila a partir daquele repositório e aponta a variável para o diretório de build, ou para o tarball gerado por `npm pack` — este último caso a máquina que executa o daemon não seja a máquina que fez o build. Um nome de pacote passará a ser a opção mais simples assim que a ponte for publicada.
 
@@ -145,7 +149,7 @@ Prefira um bundle publicado ou compilado pela sua própria equipe: esse valor é
 "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh" --profile multica --probe
 ```
 
-Um `dsh` no `PATH` e o aplicativo da comunidade têm precedência sobre esse inicializador. Para usá-lo mesmo assim, ou se o aplicativo estiver instalado em outro local, defina `MULTICA_DSH_PATH` com o caminho absoluto dele.
+No macOS, quando `MULTICA_DSH_PATH` não está definido, o daemon prefere esse inicializador a um `dsh` no `PATH` e ao aplicativo da comunidade. Se o aplicativo estiver instalado em outro local, defina `MULTICA_DSH_PATH` com o caminho absoluto dele.
 
 **DSH Desktop da comunidade.** O daemon também procura os shims de CLI que esse aplicativo gera no diretório de dados por usuário — `~/Library/Application Support/DSH Desktop` no macOS e `%APPDATA%\DSH Desktop` no Windows. No Windows trata-se de dados de aplicativo em roaming, não do diretório de instalação: o app é instalado em Program Files ou `%LOCALAPPDATA%\Programs`, mas a CLI que ele usa fica ao lado dos demais dados por usuário. O segmento de versão nesses caminhos é um ID gerado, então o daemon enumera todos e prefere o mais recente. Nada mais precisa estar no `PATH` — um shim gerado executa o próprio runtime do app Desktop por caminho absoluto. Se o DSH Desktop estiver instalado em um local fora do padrão, aponte `MULTICA_DSH_PATH` para o shim.
 
@@ -153,7 +157,7 @@ Um `dsh` no `PATH` e o aplicativo da comunidade têm precedência sobre esse ini
 
 Se a sondagem disser que o DSH pulou `@multica-ai/dsh-runtime` porque seus requisitos não correspondem ao DSH instalado, faça backup do manifesto e atualize a ponte do Multica para um build compatível. Execute `dsh --profile multica --probe` novamente após atualizar a ponte.
 
-O daemon registra o DeepSeek Harness somente depois que `dsh --profile multica --probe` for bem-sucedido. Seu diagnóstico `/health` distingue perfil ausente, reparo manual de perfil confirmado, incompatibilidade de protocolo e sondagem indisponível. Falhas de inicialização incluem a versão da CLI detectada, a localização do manifesto e saída de diagnóstico sanitizada quando disponível.
+Com a ponte legada, o daemon registra o DeepSeek Harness somente depois que `dsh --profile multica --probe` for bem-sucedido. Seu diagnóstico `/health` distingue perfil ausente, reparo manual de perfil confirmado, incompatibilidade de protocolo e sondagem indisponível. Falhas de inicialização incluem a versão da CLI detectada, a localização do manifesto e saída de diagnóstico sanitizada quando disponível.
 
 </Accordion>
 <Accordion title="Devin CLI" id="devin-cli">

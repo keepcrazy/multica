@@ -9,6 +9,8 @@ export const runtimeKeys = {
     [...runtimeKeys.all(wsId), "restart", ownerId, machine] as const,
   usage: (rid: string, days: number, tz: string) =>
     ["runtimes", "usage", rid, days, tz] as const,
+  usageReport: (wsId: string, rid: string, days: number, tz: string) =>
+    [...runtimeKeys.all(wsId), "usage-report", rid, days, tz] as const,
   usageByAgent: (rid: string, days: number, tz: string) =>
     ["runtimes", "usage", "by-agent", rid, days, tz] as const,
   rateLimits: (rid: string) => ["runtimes", "rate-limits", rid] as const,
@@ -48,6 +50,19 @@ export function runtimeUsageOptions(
   return queryOptions({
     queryKey: runtimeKeys.usage(runtimeId, days, tz),
     queryFn: () => api.getRuntimeUsage(runtimeId, { days, tz }),
+    staleTime: 60 * 1000,
+  });
+}
+
+export function runtimeUsageReportOptions(
+  runtimeId: string,
+  days: number,
+  tz: string,
+  wsId: string,
+) {
+  return queryOptions({
+    queryKey: runtimeKeys.usageReport(wsId, runtimeId, days, tz),
+    queryFn: () => api.getRuntimeUsageReport(runtimeId, days, tz),
     staleTime: 60 * 1000,
   });
 }

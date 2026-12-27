@@ -97,6 +97,8 @@ Ouvrez **Runtimes** et entrez dans la page de détail d'un runtime pour voir sa 
 
 La page d'un runtime propose `7d`, `30d`, `90d` et `180d`.
 
+Les exécutions natives de DeepSeek Harness (ACP) peuvent se terminer sans déclarer leur consommation de tokens facturable. La page de détail du runtime indique une consommation inconnue, et non nulle ; l'occupation de la fenêtre de contexte n'est pas un nombre de tokens facturables. Si une période comprend à la fois des exécutions natives sans déclaration et des exécutions mesurées (par exemple avec l'ancien bridge), seules les valeurs déclarées sont affichées et les chiffres sont signalés comme partiels. Les graphiques temporels et les comparaisons qui couvrent des périodes incomplètes sont masqués. Cet indicateur concerne les exécutions natives terminées ; il ne classe pas les exécutions échouées ou annulées sans déclaration fiable.
+
 ## Tarifs personnalisés
 
 Quand la période choisie contient des modèles absents de la table des tarifs, la consommation du runtime affiche au-dessus des chiffres un avis indiquant combien de modèles n'ont pas de tarif maintenu et que leurs tokens sont exclus du coût. Cliquez sur **Définir des tarifs personnalisés**, saisissez pour chaque modèle les tarifs d'entrée, de sortie, de lecture et d'écriture de cache en USD par million de tokens, puis enregistrez. Une fois que tous les modèles ont un tarif, un bouton **Modifier les tarifs personnalisés** reste en place pour les changer plus tard. Pour retirer le tarif d'un modèle, videz tous ses champs et enregistrez, ou cliquez sur le bouton de suppression à côté.

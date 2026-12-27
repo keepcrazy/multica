@@ -689,21 +689,35 @@ func TestRunAuthStatusTaskContextRequiresTaskToken(t *testing.T) {
 	t.Setenv("MULTICA_SERVER_URL", srv.URL)
 
 	for _, tc := range []struct {
-		name  string
-		token string
+		name           string
+		token          string
+		missingOverlay bool
 	}{
 		{name: "missing token", token: ""},
 		{name: "human token", token: "mul_owner_sentinel"},
+		{name: "missing overlay clears stale token", missingOverlay: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Setenv("MULTICA_TOKEN", tc.token)
+			wantError := "task-scoped mat_ token"
+			if tc.missingOverlay {
+				t.Setenv("MULTICA_TOKEN", "mat_stale_task")
+				t.Setenv(agent.TaskEnvFileEnv, filepath.Join(t.TempDir(), "task-env.json"))
+				if err := agent.ApplyTaskEnvFileOverlay(); err != nil {
+					t.Fatal(err)
+				}
+				if _, ok := os.LookupEnv("MULTICA_TOKEN"); ok {
+					t.Fatal("missing task overlay retained the stale token")
+				}
+				wantError = "requires a task-local Multica config root"
+			}
 			requestCount = 0
 			stderr := captureStderr(t)
 			err := runAuthStatus(testCmd(), nil)
 			stderr.restore()
 			out := stderr.read()
-			if err == nil || !strings.Contains(err.Error(), "task-scoped mat_ token") {
-				t.Fatalf("runAuthStatus error = %v, want task token requirement", err)
+			if err == nil || !strings.Contains(err.Error(), wantError) {
+				t.Fatalf("runAuthStatus error = %v, want %q", err, wantError)
 			}
 			if wantHint := tc.token != ""; strings.Contains(err.Error(), "--preserve-env=MULTICA_TOKEN") != wantHint {
 				t.Fatalf("runAuthStatus error = %v, want secrets manager hint = %v", err, wantHint)

@@ -124,6 +124,13 @@ var probeAgentCLIs = func() map[string]AgentEntry {
 	getShellResolved := cachedShellResolvedAgents
 	probe := func(envVar, defaultCmd, modelEnv string) (AgentEntry, bool) {
 		cmd := envOrDefault(envVar, defaultCmd)
+		if defaultCmd == "dsh" && strings.TrimSpace(os.Getenv(envVar)) == "" {
+			for _, path := range dshNativeDesktopPaths() {
+				if executableCandidate(path) {
+					return AgentEntry{Path: path, Command: path, Model: strings.TrimSpace(os.Getenv(modelEnv))}, true
+				}
+			}
+		}
 		if path, err := resolveAgentExecutablePath(cmd); err == nil {
 			return AgentEntry{
 				Path:    path,

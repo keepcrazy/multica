@@ -95,6 +95,16 @@ type Command struct {
 	// behind anything that already set the key. Set only through
 	// ForVersionProbe.
 	versionEnv []string
+	// Native DSH discovery must use the same protocol and local environment
+	// overlay selected by the daemon, not re-probe or fall back to the bridge.
+	dshNativeACP bool
+	dshEnv       map[string]string
+}
+
+func (c Command) ForDshNativeACP(env map[string]string) Command {
+	c.dshNativeACP = true
+	c.dshEnv = env
+	return c
 }
 
 // ForVersionProbe returns c set up to probe provider's version the way that

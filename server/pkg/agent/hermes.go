@@ -1228,6 +1228,9 @@ type hermesClient struct {
 	// acceptNotification can drop ACP session updates before dispatching to
 	// handlers that mutate client state such as usage or pending tool calls.
 	acceptNotification func(updateType string) bool
+	// acceptSession limits notifications to a specific provider session when
+	// the dialect exposes an authoritative sessionId on every update.
+	acceptSession func(sessionID string) bool
 	// toolStartCarriesFinalInput marks a dialect whose tool_call start frame is
 	// the only place a call's input ever appears, so MessageToolUse can be
 	// emitted as soon as the call starts instead of being held until it
@@ -2008,6 +2011,9 @@ func (c *hermesClient) handleNotification(raw map[string]json.RawMessage) {
 		_ = json.Unmarshal(p, &params)
 	}
 	if len(params.Update) == 0 {
+		return
+	}
+	if c.acceptSession != nil && !c.acceptSession(params.SessionID) {
 		return
 	}
 
