@@ -27,6 +27,20 @@ it("only opts out of MCP client options when requested", async () => {
   expect(params[1]!.get("before")).toBe("cursor");
 });
 
+it("opts into runtime usage coverage and accepts an older array response", async () => {
+  const usage = [{ date: "2026-05-18", input_tokens: 7 }];
+  const fetchMock = vi.fn()
+    .mockResolvedValueOnce(Response.json({ usage, unreported_dates: ["2026-05-19"] }))
+    .mockResolvedValueOnce(Response.json(usage));
+  vi.stubGlobal("fetch", fetchMock);
+  const client = new ApiClient("https://api.example.test");
+  expect(await client.getRuntimeUsageReport("r", 180, "Asia/Tokyo"))
+    .toMatchObject({ usage, unreported_dates: ["2026-05-19"] });
+  expect(new URL(fetchMock.mock.calls[0]![0]).searchParams.get("include_coverage")).toBe("true");
+  expect(await client.getRuntimeUsageReport("r", 180, "Asia/Tokyo"))
+    .toMatchObject({ usage, unreported_dates: [] });
+});
+
 describe("ApiClient agent avatar suggestion", () => {
   it("uses the server path and lets old or malformed servers default on create", async () => {
     const url = "/api/agent-avatars/v1/25.png";

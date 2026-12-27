@@ -487,6 +487,8 @@
     "legend_cache_read": "Cache read",
     "legend_cache_write": "Cache write",
     "empty_no_usage": "No usage in this period.",
+    "native_unreported": "DeepSeek Harness completed runs but did not report billable usage. Tokens, cost, and cache savings are unknown.",
+    "native_partial": "Partial usage: some DeepSeek Harness runs did not report billable usage. Only reported values are shown. Time charts and period comparisons are hidden when usage is incomplete.",
     "empty_pricing_missing": "Tokens recorded but pricing missing for:",
     "empty_pricing_hint": "Set a custom rate to include them in cost totals.",
     "empty_zero_cost": "Tokens recorded but cost calculation returned $0.",

@@ -29,6 +29,20 @@ WHERE runtime_id = $1
 GROUP BY DATE(bucket_hour AT TIME ZONE sqlc.arg('tz')::text), LOWER(provider), model
 ORDER BY DATE(bucket_hour AT TIME ZONE sqlc.arg('tz')::text) DESC, LOWER(provider), model;
 
+-- name: ListRuntimeUnreportedUsageDates :many
+-- A completed native DSH run has a protocol-tagged session in its actual
+-- terminal result. The queue's session_id alone can be inherited by retries
+-- that never reach the provider. A run with a usage row (including an actual
+-- zero) is not missing usage. Do not create synthetic rows in task_usage.
+SELECT DISTINCT DATE(completed_at AT TIME ZONE sqlc.arg('tz')::text) AS date
+FROM agent_task_queue t
+WHERE t.runtime_id = $1
+  AND t.status = 'completed'
+  AND t.completed_at >= sqlc.arg('since')::timestamptz
+  AND t.result->>'session_id' LIKE 'dsh-acp:%'
+  AND NOT EXISTS (SELECT 1 FROM task_usage u WHERE u.task_id = t.id)
+ORDER BY date DESC;
+
 -- name: GetRuntimeTaskHourlyActivity :many
 -- Hour-of-day distribution for queue starts. Bucketed in the viewer's
 -- tz so "this runtime is busy in the afternoon" actually means

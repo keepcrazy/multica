@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"os/exec"
 	"syscall"
+	"time"
 )
 
 // runScope exists only on Linux and macOS. On Windows the Job Object a
@@ -29,6 +30,13 @@ func waitOwnedProcessTree(cmd *exec.Cmd) error {
 }
 
 func waitOwnedProcessLeader(cmd *exec.Cmd) error { return cmd.Wait() }
+
+func ownedProcessTreeCleanupConfirmed(cmd *exec.Cmd) bool {
+	// On Windows the Job Object owns descendants even if the leader exits
+	// normally. Stop any survivors before querying the final accounting.
+	signalProcessGroup(cmd, syscall.SIGKILL)
+	return cmd.ProcessState != nil && waitProcessGroupGone(cmd, 2*time.Second)
+}
 
 // releaseOwnedProcessTree stops what a reaped probe left behind and drops
 // ownership of its tree.

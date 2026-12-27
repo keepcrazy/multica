@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import type { ReactNode } from "react";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import type { AgentRuntime } from "@multica/core/types";
 import { I18nProvider } from "@multica/core/i18n/react";
@@ -16,9 +16,9 @@ const TEST_RESOURCES = {
 // The viewer's tz (Viewing layer) drives both the trend and the heatmap.
 const VIEWER_TZ = "Asia/Tokyo";
 
-// runtimeUsageOptions is the trend-fetch query. Capture its args so the
+// runtimeUsageReportOptions is the trend-fetch query. Capture its args so the
 // test can assert which tz the trend was wired with.
-const runtimeUsageOptions = vi.hoisted(() =>
+const runtimeUsageReportOptions = vi.hoisted(() =>
   vi.fn((..._args: unknown[]) => ({ kind: "usage" as const })),
 );
 const runtimeUsageByAgentOptions = vi.hoisted(() =>
@@ -30,7 +30,7 @@ vi.mock("../../common/use-viewing-timezone", () => ({
 }));
 
 vi.mock("@multica/core/runtimes/queries", () => ({
-  runtimeUsageOptions,
+  runtimeUsageReportOptions,
   runtimeUsageByAgentOptions,
 }));
 
@@ -67,6 +67,7 @@ vi.mock("@multica/core/runtimes/custom-pricing-store", () => {
 // Lets a test swap in its own usage rows (e.g. an unpriced model) without
 // re-mocking the whole query layer. `null` keeps the default fixture.
 const usageOverride = vi.hoisted(() => ({ rows: null as unknown[] | null }));
+const unreportedOverride = vi.hoisted(() => ({ dates: [] as string[] }));
 
 // useQuery is mocked so the component renders synchronously with canned
 // data — the `kind` tag on each query-options object routes the response.
@@ -105,7 +106,10 @@ vi.mock("@tanstack/react-query", async () => {
   return {
     ...actual,
     useQuery: (opts: { kind?: string }) => ({
-      data: opts?.kind === "usage" ? (usageOverride.rows ?? usageRows) : [],
+      data: opts?.kind === "usage" ? {
+        usage: usageOverride.rows ?? usageRows,
+        unreported_dates: unreportedOverride.dates,
+      } : [],
       isLoading: false,
     }),
   };
@@ -157,15 +161,15 @@ function Wrapper({ children }: { children: ReactNode }) {
 
 describe("UsageSection — Viewing timezone wiring", () => {
   beforeEach(() => {
-    runtimeUsageOptions.mockClear();
+    runtimeUsageReportOptions.mockClear();
     runtimeUsageByAgentOptions.mockClear();
   });
 
   it("fetches the trend in the viewer's tz", () => {
     render(<UsageSection runtime={RUNTIME} />, { wrapper: Wrapper });
 
-    expect(runtimeUsageOptions).toHaveBeenCalled();
-    const [, days, tz] = runtimeUsageOptions.mock.calls[0]!;
+    expect(runtimeUsageReportOptions).toHaveBeenCalled();
+    const [, days, tz] = runtimeUsageReportOptions.mock.calls[0]!;
     expect(days).toBe(180);
     expect(tz).toBe(VIEWER_TZ);
   });
@@ -196,6 +200,63 @@ describe("UsageSection — Viewing timezone wiring", () => {
     fireEvent.click(screen.getByRole("button", { name: "7d" }));
 
     expect(flows.at(-1)).toHaveAttribute("aria-label", "1K");
+  });
+});
+
+describe("UsageSection — native DSH usage coverage", () => {
+  const runtime = { ...RUNTIME, provider: "dsh" };
+  const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: VIEWER_TZ }).format(new Date());
+
+  afterEach(() => {
+    usageOverride.rows = null;
+    unreportedOverride.dates = [];
+  });
+
+  it("distinguishes no runs from a completed run with unknown usage", () => {
+    usageOverride.rows = [];
+    const { rerender } = render(<UsageSection runtime={runtime} />, { wrapper: Wrapper });
+    expect(screen.getByText(enRuntimes.usage.no_data)).toBeInTheDocument();
+    unreportedOverride.dates = [today()];
+    rerender(<UsageSection runtime={runtime} />);
+    expect(screen.getByText(enRuntimes.usage.native_unreported)).toBeInTheDocument();
+    expect(screen.queryByText("Cost · 30D")).toBeNull();
+    expect(screen.queryByText("Tokens · 30D")).toBeNull();
+    expect(screen.queryByText("Cache savings · 30D")).toBeNull();
+  });
+
+  it("retains measured history but labels partial ranges", () => {
+    // The default fixture contains known usage on today and 15 days ago.
+    // Place the missing native run 15 days ago and check both ranges.
+    const date = new Date();
+    date.setUTCDate(date.getUTCDate() - 15);
+    unreportedOverride.dates = [new Intl.DateTimeFormat("en-CA", { timeZone: VIEWER_TZ }).format(date)];
+    render(<UsageSection runtime={runtime} />, { wrapper: Wrapper });
+    expect(screen.getByText(enRuntimes.usage.native_partial)).toBeInTheDocument();
+    expect(screen.getByText("Cost · 30D")).toBeInTheDocument();
+    expect(screen.getByText("Tokens · 30D")).toBeInTheDocument();
+    expect(screen.queryByTestId("daily-cost-chart")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "7d" }));
+    expect(screen.queryByText(enRuntimes.usage.native_partial)).toBeNull();
+    expect(screen.getByText("Cost · 7D")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Heatmap" })).toBeNull();
+  });
+
+  it("shows unknown rather than zero when older usage is outside the selected range", () => {
+    const date = new Date();
+    date.setUTCDate(date.getUTCDate() - 15);
+    usageOverride.rows = [{
+      runtime_id: "r-1", date: new Intl.DateTimeFormat("en-CA", { timeZone: VIEWER_TZ }).format(date),
+      provider: "anthropic", model: "claude-sonnet-4-6", input_tokens: 2_000,
+      output_tokens: 0, cache_read_tokens: 0, cache_write_tokens: 0,
+    }];
+    unreportedOverride.dates = [today()];
+    render(<UsageSection runtime={runtime} />, { wrapper: Wrapper });
+    expect(screen.getByText(enRuntimes.usage.native_partial)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "7d" }));
+    expect(screen.getByText(enRuntimes.usage.native_unreported)).toBeInTheDocument();
+    expect(screen.queryByText("Tokens · 7D")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "30d" }));
+    expect(screen.getByText(enRuntimes.usage.native_partial)).toBeInTheDocument();
   });
 });
 

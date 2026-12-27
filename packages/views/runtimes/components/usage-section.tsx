@@ -19,7 +19,7 @@ import { useWorkspaceId } from "@multica/core/hooks";
 import { agentListOptions } from "@multica/core/workspace/queries";
 import type { RuntimeUsage, AgentRuntime } from "@multica/core/types";
 import {
-  runtimeUsageOptions,
+  runtimeUsageReportOptions,
   runtimeUsageByAgentOptions,
 } from "@multica/core/runtimes/queries";
 import { useCustomPricingStore } from "@multica/core/runtimes/custom-pricing-store";
@@ -37,6 +37,8 @@ import {
   collectUnmappedModels,
   pctChange,
   sliceWindow,
+  addDaysIso,
+  todayIso,
   type CostByKey,
 } from "../utils";
 import { KpiCard } from "./shared";
@@ -88,9 +90,11 @@ export function UsageSection({ runtime }: { runtime: AgentRuntime }) {
   // hourly rollup on the same `tz` we pass here, so every frontend window
   // calculation shares one axis with the server.
   const tz = useViewingTimezone();
-  const { data: usage = [], isLoading: loading } = useQuery(
-    runtimeUsageOptions(runtimeId, 180, tz),
+  const { data, isLoading: loading } = useQuery(
+    runtimeUsageReportOptions(runtimeId, 180, tz, runtime.workspace_id),
   );
+  const usage = data?.usage ?? [];
+  const unreportedDates = data?.unreported_dates ?? [];
   const [days, setDays] = useState<TimeRange>(30);
   // Subscribe so the KPI cards (which call estimateCost at render-time, not
   // through a memo) re-evaluate when the user saves a custom rate. The
@@ -99,7 +103,7 @@ export function UsageSection({ runtime }: { runtime: AgentRuntime }) {
   useCustomPricingStore((s) => s.pricings);
 
   if (loading) return <UsageSkeleton />;
-  if (usage.length === 0) return <UsageEmpty />;
+  if (usage.length === 0 && unreportedDates.length === 0) return <UsageEmpty />;
 
   // Slice the cached 180-day window into the user's selected sub-window AND
   // the immediately prior window of equal length. The KPI delta ("+18% vs
@@ -107,6 +111,42 @@ export function UsageSection({ runtime }: { runtime: AgentRuntime }) {
   // all of history". Tz-aware so the cutoff lands on the same calendar
   // boundary the backend used when bucketing rows.
   const { filtered, prevFiltered } = sliceWindow(usage, days, tz);
+  const today = todayIso(tz);
+  const currentStart = addDaysIso(today, -(days - 1));
+  const comparisonStart = addDaysIso(today, -(days * 2 - 1));
+  const hasUnreported = unreportedDates.some((date) => date >= currentStart);
+  const comparisonIncomplete = unreportedDates.some((date) => date >= comparisonStart);
+
+  const periodSelector = (
+    <div className="flex flex-wrap items-center justify-end gap-3">
+      <span className="text-caption uppercase tracking-wider text-muted-foreground">
+        {t(($) => $.usage.period_label)}
+      </span>
+      <Segmented
+        label={t(($) => $.usage.period_label)}
+        value={days}
+        onChange={setDays}
+        options={PERIODS.map((r) => ({ label: r.label, value: r.days }))}
+      />
+    </div>
+  );
+
+  // If nothing was reported in this selected window, do not manufacture
+  // zero-valued KPIs from an empty array. Keep the period selector so the
+  // user can switch back to reported historical runs.
+  if (unreportedDates.length > 0 && filtered.length === 0) {
+    return (
+      <div className="space-y-5">
+        {periodSelector}
+        <ObjectSectionEmpty
+          icon={BarChart3}
+          description={hasUnreported
+            ? t(($) => $.usage.native_unreported)
+            : t(($) => $.usage.empty_no_usage)}
+        />
+      </div>
+    );
+  }
 
   const totals = computeTotals(filtered);
   const prevTotals = computeTotals(prevFiltered);
@@ -119,25 +159,18 @@ export function UsageSection({ runtime }: { runtime: AgentRuntime }) {
     totals.cacheWrite,
   );
 
-  const costDelta = pctChange(totals.cost, prevTotals.cost);
+  const costDelta = comparisonIncomplete ? null : pctChange(totals.cost, prevTotals.cost);
   const locales = i18n.resolvedLanguage ?? i18n.language;
 
   return (
     <div className="space-y-5">
-      {/* The section's only filter: the KPIs, the When chart's window and
-          the cost-by aggregations all follow it. The heatmap view ignores
-          it (always 26 weeks) and says so in its caption. */}
-      <div className="flex flex-wrap items-center justify-end gap-3">
-        <span className="text-caption uppercase tracking-wider text-muted-foreground">
-          {t(($) => $.usage.period_label)}
-        </span>
-        <Segmented
-          label={t(($) => $.usage.period_label)}
-          value={days}
-          onChange={setDays}
-          options={PERIODS.map((r) => ({ label: r.label, value: r.days }))}
-        />
-      </div>
+      {periodSelector}
+
+      {hasUnreported && (
+        <p className="text-body text-muted-foreground" role="status">
+          {t(($) => $.usage.native_partial)}
+        </p>
+      )}
 
       {/* Pricing bar. Sits above the KPI grid so a *partial* unmapping
           (some priced + some unpriced models in the same window) still has
@@ -225,7 +258,17 @@ export function UsageSection({ runtime }: { runtime: AgentRuntime }) {
       </div>
 
       {/* Layer 2 — WHEN chart. */}
-      <WhenChart usage={usage} filtered={filtered} days={days} tz={tz} />
+      {/* The charts zero-fill empty time buckets; omit incomplete ranges
+          rather than depict unreported dates as no activity. */}
+      {!hasUnreported && (
+        <WhenChart
+          usage={usage}
+          filtered={filtered}
+          days={days}
+          tz={tz}
+          allowHeatmap={unreportedDates.length === 0}
+        />
+      )}
 
       {/* Layer 3 — WHO/WHAT burned the spend. */}
       <CostByBlock runtimeId={runtimeId} days={days} usage={filtered} tz={tz} />
@@ -250,11 +293,13 @@ function WhenChart({
   filtered,
   days,
   tz,
+  allowHeatmap,
 }: {
   usage: RuntimeUsage[];
   filtered: RuntimeUsage[];
   days: TimeRange;
   tz: string;
+  allowHeatmap: boolean;
 }) {
   const { t } = useT("runtimes");
   const { t: tUsage } = useT("usage");
@@ -263,7 +308,8 @@ function WhenChart({
   // Derived, never written back: 7d and 180d each draw the one grain they
   // allow, and widening back to 30d / 90d restores the reader's choice.
   const effectiveDim: Dim = allowedDims.includes(dim) ? dim : allowedDims[0]!;
-  const [showHeatmap, setShowHeatmap] = useState(false);
+  const [heatmapSelected, setShowHeatmap] = useState(false);
+  const showHeatmap = allowHeatmap && heatmapSelected;
   // Daily and Weekly share a Cost-vs-Tokens metric toggle.
   const [chartMetric, setChartMetric] = useState<DailyMetric>("cost");
   // Memo dep — the aggregates below run `estimateCost`, which now consults
@@ -321,18 +367,20 @@ function WhenChart({
           )}
           {/* "On" puts the card into a fixed 26-week long-view that ignores
               the period selector. */}
-          <button
-            type="button"
-            onClick={() => setShowHeatmap((v) => !v)}
-            className={`rounded-md border px-2.5 py-1 text-caption font-medium transition-colors ${
-              showHeatmap
-                ? "border-foreground bg-foreground text-background"
-                : "border-border text-muted-foreground hover:text-foreground"
-            }`}
-            aria-pressed={showHeatmap}
-          >
-            {t(($) => $.usage.when_tab_heatmap)}
-          </button>
+          {allowHeatmap && (
+            <button
+              type="button"
+              onClick={() => setShowHeatmap((v) => !v)}
+              className={`rounded-md border px-2.5 py-1 text-caption font-medium transition-colors ${
+                showHeatmap
+                  ? "border-foreground bg-foreground text-background"
+                  : "border-border text-muted-foreground hover:text-foreground"
+              }`}
+              aria-pressed={showHeatmap}
+            >
+              {t(($) => $.usage.when_tab_heatmap)}
+            </button>
+          )}
         </div>
         {!showHeatmap && (
           <ChartLegend includeCacheRead={legendIncludesCacheRead} />

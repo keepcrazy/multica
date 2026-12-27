@@ -487,6 +487,8 @@
     "legend_cache_read": "Lectura de caché",
     "legend_cache_write": "Escritura de caché",
     "empty_no_usage": "Sin uso en este periodo.",
+    "native_unreported": "DeepSeek Harness completó ejecuciones, pero no informó de su uso facturable. Se desconocen los tokens, el coste y el ahorro de caché.",
+    "native_partial": "Uso parcial: algunas ejecuciones de DeepSeek Harness no informaron de su uso facturable. Solo se muestran los valores informados. Los gráficos temporales y las comparaciones de periodos se ocultan si faltan datos.",
     "empty_pricing_missing": "Tokens registrados pero falta el precio para:",
     "empty_pricing_hint": "Define una tarifa personalizada para incluirlos en los totales de coste.",
     "empty_zero_cost": "Tokens registrados pero el cálculo de coste devolvió 0$.",

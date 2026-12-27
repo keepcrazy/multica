@@ -69,6 +69,7 @@ import {
   SearchProjectsResponseSchema,
   RuntimeUsageByAgentListSchema,
   RuntimeUsageListSchema,
+  RuntimeUsageReportSchema,
   SendChatMessageResponseSchema,
   SquadBriefsResponseSchema,
   SquadExportPreviewSchema,
@@ -1705,6 +1706,14 @@ describe("dashboard + runtime usage schema drift", () => {
   it("coerces missing fields on every runtime usage schema", () => {
     expect(RuntimeUsageListSchema.parse([{ date: "2026-05-19" }])[0]?.input_tokens).toBe(0);
     expect(RuntimeUsageByAgentListSchema.parse([{ model: "x" }])[0]?.agent_id).toBe("");
+  });
+
+  it("keeps missing runtime usage separate from measured usage", () => {
+    const usage = [{ date: "2026-05-18", input_tokens: 7 }];
+    expect(RuntimeUsageReportSchema.parse({ usage, unreported_dates: ["2026-05-19"] }))
+      .toMatchObject({ usage, unreported_dates: ["2026-05-19"] });
+    expect(RuntimeUsageReportSchema.parse({ usage }).unreported_dates).toEqual([]);
+    expect(RuntimeUsageReportSchema.parse({ usage, unreported_dates: 42 }).unreported_dates).toEqual([]);
   });
 
   it("defaults a missing provider to \"\" so an older server's rows still price by bare model", () => {

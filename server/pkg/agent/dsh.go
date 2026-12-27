@@ -205,6 +205,9 @@ func buildDshMCPServers(raw json.RawMessage, logger interface {
 }
 
 func (b *dshBackend) Execute(ctx context.Context, prompt string, opts ExecOptions) (*Session, error) {
+	if strings.HasPrefix(opts.ResumeSessionID, dshACPSessionPrefix) {
+		return dshIncompatibleResume(ctx), nil
+	}
 	execPath := b.cfg.ExecutablePath
 	if execPath == "" {
 		execPath = "dsh"

@@ -137,6 +137,7 @@ import type {
   ListMcpCallLogsResponse,
   McpOAuthGrant,
   RuntimeUsage,
+  RuntimeUsageReport,
   RuntimeUsageByAgent,
   DashboardUsageDaily,
   DashboardUsageByAgent,
@@ -482,6 +483,7 @@ import {
   ListWebhookDeliveriesResponseSchema,
   RuntimeUsageByAgentListSchema,
   RuntimeUsageListSchema,
+  RuntimeUsageReportSchema,
   RuntimeRateLimitsResponseSchema,
   WorkspaceRuntimeRateLimitsResponseSchema,
   RuntimeUpdateSchema,
@@ -3956,6 +3958,26 @@ export class ApiClient {
     return parseWithFallback<RuntimeUsage[]>(raw, RuntimeUsageListSchema, [], {
       endpoint: "GET /api/runtimes/:id/usage",
     });
+  }
+
+  async getRuntimeUsageReport(
+    runtimeId: string,
+    days: number,
+    tz: string,
+  ): Promise<RuntimeUsageReport> {
+    const search = new URLSearchParams({
+      days: String(days), tz, include_coverage: "true",
+    });
+    const raw = await this.fetch<unknown>(
+      `/api/runtimes/${runtimeId}/usage?${search}`,
+    );
+    // Older servers ignore include_coverage and still return the original array.
+    return parseWithFallback<RuntimeUsageReport>(
+      Array.isArray(raw) ? { usage: raw } : raw,
+      RuntimeUsageReportSchema,
+      { usage: [], unreported_dates: [] },
+      { endpoint: "GET /api/runtimes/:id/usage" },
+    );
   }
 
   async getRuntimeUsageByAgent(

@@ -2973,7 +2973,18 @@ probeLoop:
 		// daemon has any business holding an opinion about the profile of, so
 		// its failure is reported as what it is by the version-probe path
 		// above.
-		if name == "dsh" {
+		if name == "dsh" && isDshNativeACP(runtime.GOOS, resolved.Path, version) {
+			cmd, cleanup, err := dshNativeDiscoveryCommand(resolved.Path)
+			if err == nil {
+				err = agent.ProbeDshNativeACP(ctx, cmd)
+				cleanup()
+			}
+			if err != nil {
+				reason := fmt.Sprintf("DSH native ACP unavailable: %s", dshDiagnosticOutput([]byte(err.Error())))
+				d.logger.Warn("skip registering runtime: DSH native ACP unavailable", "path", resolved.Path, "error", reason)
+				return builtinProbeResult{reason: reason, verdict: builtinProbeUnavailable}
+			}
+		} else if name == "dsh" {
 			// What the probe said decides what may happen next. Only a
 			// confirmed-absent profile may install a bundle. A configuration
 			// needing migration may demote the runtime but is never overwritten.
@@ -5642,6 +5653,7 @@ func (d *Daemon) handleModelList(ctx context.Context, rt Runtime, requestID stri
 	// enumerate the CLI the profile actually runs, so a subcommand wrapper is
 	// probed as `ccms start q36 models`, not `ccms models` (GH #7046).
 	var fixedArgs []string
+	var dshNative bool
 	if customSpec, isCustom := d.customProfileLaunchForRuntime(rt.ID); isCustom {
 		execPath = customSpec.path
 		fixedArgs = agent.FilterLaunchPrefix(rt.Provider, customSpec.fixedArgs, d.logger)
@@ -5651,8 +5663,9 @@ func (d *Daemon) handleModelList(ctx context.Context, rt Runtime, requestID stri
 	} else if entry, ok := d.agents()[rt.Provider]; ok {
 		// Built-in provider: self-heal a pinned executable path an in-place
 		// upgrade deleted (MUL-4486).
-		entry, _ = d.resolveAgentEntry(ctx, rt.Provider, entry)
+		entry, version := d.resolveAgentEntry(ctx, rt.Provider, entry)
 		execPath = entry.Path
+		dshNative = rt.Provider == "dsh" && isDshNativeACP(runtime.GOOS, execPath, version)
 	} else {
 		d.reportModelListResult(ctx, rt, requestID, map[string]any{
 			"status": "failed",
@@ -5662,7 +5675,7 @@ func (d *Daemon) handleModelList(ctx context.Context, rt Runtime, requestID stri
 	}
 
 	discoveryCtx := agent.WithModelDiscoveryLifecycle(ctx, d.daemonLifecycleCtx())
-	catalog, err := listModels(discoveryCtx, rt.Provider, agent.NewCommand(execPath, fixedArgs))
+	catalog, err := listTaskRuntimeModels(discoveryCtx, rt.Provider, agent.NewCommand(execPath, fixedArgs), dshNative)
 	if err != nil {
 		d.reportModelListResult(ctx, rt, requestID, map[string]any{
 			"status": "failed",
@@ -9431,6 +9444,19 @@ func resolveTaskModelSelection(
 	return sel
 }
 
+func listTaskRuntimeModels(ctx context.Context, provider string, cmd agent.Command, dshNative bool) (agent.Catalog, error) {
+	if dshNative {
+		var cleanup func()
+		var err error
+		cmd, cleanup, err = dshNativeDiscoveryCommand(cmd.Path)
+		if err != nil {
+			return agent.Catalog{}, err
+		}
+		defer cleanup()
+	}
+	return listModels(ctx, provider, cmd)
+}
+
 func (d *Daemon) reportThinkingLevelWarning(ctx context.Context, taskID, warning string, msgSeq *atomic.Int32, taskLog *slog.Logger) {
 	d.reportTaskNotice(ctx, taskID, warning, msgSeq, taskLog)
 }
@@ -9593,6 +9619,7 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, slot i
 	if !ok {
 		return TaskResult{}, fmt.Errorf("no agent configured for provider %q", provider)
 	}
+	dshNative := provider == "dsh" && !usesCustomProfileCommand && isDshNativeACP(runtime.GOOS, entry.Path, resolvedVersion)
 
 	// Multica's own MCP servers (Connected Apps, plugin hooks) go only to a
 	// runtime that can load them; see managed_mcp.go. Decided here, before the
@@ -9609,6 +9636,7 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, slot i
 		CLIVersion:     resolvedVersion,
 		Env:            mcpProbeEnv,
 		BuiltinRuntime: !usesCustomProfileCommand,
+		DshNativeACP:   dshNative,
 	}, agent.ExecOptions{CustomArgs: mcpProbeArgs})
 	if !loadsManagedMcp {
 		task.ConnectedApps = markAppsWithoutManagedMcp(task.ConnectedApps)
@@ -10999,7 +11027,23 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, slot i
 		if err != nil {
 			return TaskResult{}, fmt.Errorf("prepare dsh session root: %w", err)
 		}
-		agentEnv["MULTICA_DSH_SESSION_ROOT"] = dshSessionRoot
+		if dshNative {
+			patch, err := writeDshNativePatch(taskTempDir, filepath.Join(dshSessionRoot, "acp"))
+			if err != nil {
+				return TaskResult{}, err
+			}
+			profileFixedArgs = []string{"--patch", patch}
+			// DSH filters token variables from its shell. Pass the existing CLI
+			// overlay path instead; the task temp directory owns its lifetime.
+			taskEnvFile := filepath.Join(taskTempDir, "task-env.json")
+			if err := agent.WriteTaskEnvFile(taskEnvFile, agentEnv); err != nil {
+				return TaskResult{}, asEnvironmentSetupFailure(fmt.Errorf("write DSH task env overlay: %w", err))
+			}
+			delete(agentEnv, "MULTICA_TOKEN")
+			agentEnv[agent.TaskEnvFileEnv] = taskEnvFile
+		} else {
+			agentEnv["MULTICA_DSH_SESSION_ROOT"] = dshSessionRoot
+		}
 		agentEnv["DSH_TELEMETRY_DISABLED"] = "1"
 	}
 	taskWarmPool := selectTaskWarmPool(d.warmPool, provider, usesCustomProfileCommand, env.LocalWorktree != nil)
@@ -11090,6 +11134,7 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, slot i
 		CodexVersion:   codexVersion,
 		BuiltinRuntime: !usesCustomProfileCommand,
 		WarmPool:       taskWarmPool,
+		DshNativeACP:   dshNative,
 
 		CodexInheritUserHooks: d.cfg.CodexInheritUserHooks && env.CodexHooksFallback == "",
 	}
@@ -11258,8 +11303,10 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, slot i
 		serviceTier = task.Agent.ServiceTier
 	}
 	discoveryCtx := agent.WithModelDiscoveryLifecycle(ctx, d.daemonLifecycleCtx())
-	selection := resolveTaskModelSelection(discoveryCtx, provider, agent.NewCommand(entry.Path, profileFixedArgs),
-		taskModelSelection{Model: model, ThinkingLevel: thinkingLevel, ServiceTier: serviceTier}, taskLog)
+	selection := taskModelSelection{Model: model, ThinkingLevel: thinkingLevel, ServiceTier: serviceTier}
+	if !dshNative {
+		selection = resolveTaskModelSelection(discoveryCtx, provider, agent.NewCommand(entry.Path, profileFixedArgs), selection, taskLog)
+	}
 	model, thinkingLevel, serviceTier = selection.Model, selection.ThinkingLevel, selection.ServiceTier
 
 	var idleWatchdogTimeout time.Duration
@@ -11513,7 +11560,8 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, slot i
 
 	// A later repair or fresh-session turn cannot certify the original prompt.
 	noToolCallsStarted := result.NoToolCallsStarted && tools == 0
-	if shouldRetryWithFreshSession(result, task.PriorSessionID, tools, provider) {
+	if (!dshNative || result.ResumeRejected || result.ResumeRejectedTransient) &&
+		shouldRetryWithFreshSession(result, task.PriorSessionID, tools, provider) {
 		noToolCallsStarted = false
 		firstResult := result
 		firstUsage := result.Usage

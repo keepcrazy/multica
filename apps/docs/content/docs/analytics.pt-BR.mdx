@@ -97,6 +97,8 @@ Abra **Runtimes** e acesse a página de detalhes de um runtime para ver o uso de
 
 A página do runtime oferece `7d`, `30d`, `90d` e `180d`.
 
+Execuções nativas do DeepSeek Harness (ACP) podem terminar sem informar o uso faturável de tokens. A página de detalhes do runtime mostra esse uso como desconhecido, não como zero; a ocupação da janela de contexto não é uma contagem de tokens faturáveis. Se um período incluir execuções nativas sem dados de uso e execuções com uso medido (como as do bridge antigo), apenas os valores informados serão exibidos, com indicação de dados parciais. Gráficos temporais e comparações que abrangem períodos incompletos ficam ocultos. Esse indicador se aplica a execuções nativas concluídas; execuções que falharam ou foram canceladas sem informações confiáveis não são classificadas por ele.
+
 ## Preços personalizados [#custom-prices]
 
 Quando o período selecionado inclui modelos ausentes na tabela de preços, o uso do runtime mostra um aviso acima dos indicadores informando quantos modelos não possuem preço mantido e que os tokens deles estão excluídos do custo. Clique em **Definir preços personalizados**, informe as tarifas de entrada, saída, leitura de cache e escrita de cache de cada modelo em USD por milhão de tokens e salve. Depois que todos os modelos tiverem preço, um botão **Editar preços personalizados** permanece ali para ajustes futuros. Para remover o preço de um modelo, limpe todos os campos dele e salve, ou clique no botão de excluir ao lado.

@@ -137,6 +137,47 @@ func (q *Queries) GetRuntimeUsageByHour(ctx context.Context, arg GetRuntimeUsage
 	return items, nil
 }
 
+const listRuntimeUnreportedUsageDates = `-- name: ListRuntimeUnreportedUsageDates :many
+SELECT DISTINCT DATE(completed_at AT TIME ZONE $2::text) AS date
+FROM agent_task_queue t
+WHERE t.runtime_id = $1
+  AND t.status = 'completed'
+  AND t.completed_at >= $3::timestamptz
+  AND t.result->>'session_id' LIKE 'dsh-acp:%'
+  AND NOT EXISTS (SELECT 1 FROM task_usage u WHERE u.task_id = t.id)
+ORDER BY date DESC
+`
+
+type ListRuntimeUnreportedUsageDatesParams struct {
+	RuntimeID pgtype.UUID        `json:"runtime_id"`
+	Tz        string             `json:"tz"`
+	Since     pgtype.Timestamptz `json:"since"`
+}
+
+// A completed native DSH run has a protocol-tagged session in its actual
+// terminal result. The queue's session_id alone can be inherited by retries
+// that never reach the provider. A run with a usage row (including an actual
+// zero) is not missing usage. Do not create synthetic rows in task_usage.
+func (q *Queries) ListRuntimeUnreportedUsageDates(ctx context.Context, arg ListRuntimeUnreportedUsageDatesParams) ([]pgtype.Date, error) {
+	rows, err := q.db.Query(ctx, listRuntimeUnreportedUsageDates, arg.RuntimeID, arg.Tz, arg.Since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []pgtype.Date{}
+	for rows.Next() {
+		var date pgtype.Date
+		if err := rows.Scan(&date); err != nil {
+			return nil, err
+		}
+		items = append(items, date)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listRuntimeUsage = `-- name: ListRuntimeUsage :many
 SELECT
     DATE(bucket_hour AT TIME ZONE $2::text) AS date,

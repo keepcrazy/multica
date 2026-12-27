@@ -90,6 +90,72 @@ func TestRuntimeHandlersRejectMalformedRuntimeID(t *testing.T) {
 	}
 }
 
+func TestRuntimeUsageReportDistinguishesNativeUnreportedRuns(t *testing.T) {
+	const tz = "Asia/Tokyo"
+	loc, err := time.LoadLocation(tz)
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().In(loc)
+	atDay := func(days int) time.Time {
+		return time.Date(now.Year(), now.Month(), now.Day()-days, 0, 30, 0, 0, loc)
+	}
+	runtimeID := dbfx.Runtime(t, "DSH usage history", testutil.Cols{"provider": "dsh"})
+	agentID := dbfx.Agent(t, "DSH usage history", runtimeID)
+	issueID := dbfx.Issue(t, "DSH usage history")
+	getReport := func() RuntimeUsageReport {
+		var report RuntimeUsageReport
+		req := newRequest(http.MethodGet, "/api/runtimes/"+runtimeID+"/usage?days=7&tz="+tz+"&include_coverage=true", nil)
+		testutil.Call(t, testHandler.GetRuntimeUsage, withURLParam(req, "runtimeId", runtimeID)).Want(http.StatusOK).JSON(&report)
+		return report
+	}
+	if report := getReport(); len(report.Usage) != 0 || len(report.UnreportedDates) != 0 {
+		t.Fatalf("empty runtime: %+v", report)
+	}
+	run := func(status, session, result string, at time.Time) string {
+		return dbfx.Task(t, agentID, testutil.Cols{
+			"runtime_id": runtimeID, "issue_id": issueID, "status": status,
+			"started_at": at.Add(-time.Minute), "completed_at": at,
+			"session_id": session, "result": result,
+		})
+	}
+	missing := run("completed", "dsh-acp:native", `{"session_id":"dsh-acp:native"}`, atDay(1))
+	// Bridge history, a native run with a measured zero, inherited pointers
+	// on unsuccessful retries, and native history outside the requested range.
+	bridge := run("completed", "bridge", `{"session_id":"bridge"}`, atDay(3))
+	zero := run("completed", "dsh-acp:zero", `{"session_id":"dsh-acp:zero"}`, atDay(4))
+	run("failed", "dsh-acp:inherited", `{}`, atDay(2))
+	run("cancelled", "dsh-acp:inherited", `{}`, atDay(2))
+	run("completed", "dsh-acp:old", `{"session_id":"dsh-acp:old"}`, atDay(12))
+	for _, entry := range []struct {
+		id     string
+		tokens int
+		at     time.Time
+	}{{bridge, 123, atDay(3)}, {zero, 0, atDay(4)}} {
+		dbfx.Insert(t, "task_usage", testutil.Cols{"task_id": entry.id, "provider": "dsh", "model": "test/model", "input_tokens": entry.tokens, "created_at": entry.at, "updated_at": entry.at})
+	}
+	dbfx.Exec(t, `SELECT rollup_task_usage_hourly_window($1::timestamptz, $2::timestamptz)`, atDay(4).UTC().Truncate(time.Hour), atDay(3).UTC().Truncate(time.Hour).Add(time.Hour))
+	dbfx.Cleanup(t, `DELETE FROM task_usage_hourly WHERE runtime_id = $1`, runtimeID)
+	report := getReport()
+	if len(report.UnreportedDates) != 1 || report.UnreportedDates[0] != atDay(1).Format("2006-01-02") {
+		t.Fatalf("native missing dates: %+v", report.UnreportedDates)
+	}
+	var total int64
+	for _, row := range report.Usage {
+		total += row.InputTokens
+	}
+	if total != 123 || dbfx.Count(t, `SELECT count(*) FROM task_usage WHERE task_id = $1`, missing) != 0 {
+		t.Fatalf("invented usage or lost bridge data: %+v", report)
+	}
+	// Existing consumers still receive only the measured usage array.
+	var legacy []RuntimeUsageResponse
+	req := newRequest(http.MethodGet, "/api/runtimes/"+runtimeID+"/usage?days=7&tz="+tz, nil)
+	testutil.Call(t, testHandler.GetRuntimeUsage, withURLParam(req, "runtimeId", runtimeID)).Want(http.StatusOK).JSON(&legacy)
+	if len(legacy) != len(report.Usage) {
+		t.Fatalf("legacy response changed: %+v", legacy)
+	}
+}
+
 // TestGetRuntimeUsage_BucketsByUsageTime ensures a task that was enqueued on
 // one calendar day but whose tokens were reported the next day (e.g. execution
 // crossed midnight, or the task sat in the queue) is attributed to the day

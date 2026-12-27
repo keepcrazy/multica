@@ -473,6 +473,9 @@ type Config struct {
 	// vendor's binary; it defaults to false so an unset caller fails
 	// closed onto standard behavior.
 	BuiltinRuntime bool
+	// DshNativeACP selects the pinned native DSH protocol instead of the
+	// legacy Multica bridge. The daemon supplies the isolated profile config.
+	DshNativeACP bool
 	// provider is the runtime/provider identity used in safe launch logs. New
 	// fills it from the protocol family; NewRuntime preserves the concrete
 	// built-in runtime identity instead (for example omp rather than pi).
@@ -633,6 +636,9 @@ func New(agentType string, cfg Config) (Backend, error) {
 	case "reasonix":
 		return &reasonixBackend{cfg: cfg}, nil
 	case "dsh":
+		if cfg.DshNativeACP {
+			return &dshACPBackend{cfg: cfg}, nil
+		}
 		return &dshBackend{cfg: cfg}, nil
 	case "dim":
 		return &dimBackend{cfg: cfg}, nil

@@ -128,7 +128,7 @@ Para o Antigravity, use o seletor de modelos para escolher a variante exata de r
 
 Os argumentos personalizados do agente também podem incluir `--settings` com JSON embutido ou com o caminho de um arquivo de configurações para aquela execução. O Multica só repassa esse argumento quando o comando selecionado lista `--settings` em `--help`. Se a verificação falhar ou a opção não estiver na lista, o Multica filtra o argumento. Os argumentos adicionais do daemon continuam sem poder adicionar configurações, e o Multica mantém o controle das opções essenciais ao protocolo.
 
-O DeepSeek Harness anuncia seu catálogo de modelos a partir do próprio runtime (`dsh --profile multica --list-models`). Seus IDs de modelo usam o formato `provider/model` (por exemplo `deepseek-official/deepseek-chat`), portanto selecione o ID completo na lista.
+O DeepSeek Harness fornece seu catálogo de modelos por meio do runtime selecionado. O ACP nativo usa os IDs de modelo e as opções de raciocínio anunciados pelo DSH. A ponte legada usa `dsh --profile multica --list-models` e IDs no formato `provider/model` (por exemplo `deepseek-official/deepseek-chat`). Selecione o ID exato na lista. Veja [Instalar um runtime de agente](/install-agent-runtime#deepseek-harness) para configurar o runtime nativo ou a ponte.
 
 <Callout type="info">
 Nomes de modelos não são compartilhados entre ferramentas. Após trocar de ferramenta de código com IA, o valor de modelo anterior é inválido na nova ferramenta e precisa ser selecionado novamente.

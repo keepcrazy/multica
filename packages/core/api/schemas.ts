@@ -2654,6 +2654,11 @@ const RuntimeUsageSchema = z.object({
 
 export const RuntimeUsageListSchema = z.array(RuntimeUsageSchema);
 
+export const RuntimeUsageReportSchema = z.object({
+  usage: RuntimeUsageListSchema,
+  unreported_dates: z.array(z.string()).catch([]).default([]),
+}).loose();
+
 const RuntimeUsageByAgentSchema = z.object({
   agent_id: z.string().default(""),
   provider: z.string().default(""),

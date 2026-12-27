@@ -1,0 +1,84 @@
+package daemon
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+
+	"github.com/multica-ai/multica/server/pkg/agent"
+)
+
+const dshNativeDesktopCLI = "DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh"
+
+var dshNativeDesktopPaths = func() []string {
+	home, _ := os.UserHomeDir()
+	return dshNativeDesktopPathsFor(runtime.GOOS, home)
+}
+
+func dshNativeDesktopPathsFor(goos, home string) []string {
+	if goos != "darwin" {
+		return nil // Native Windows discovery needs verification against the official installer.
+	}
+	paths := []string{filepath.Join("/Applications", dshNativeDesktopCLI)}
+	if home != "" {
+		paths = append(paths, filepath.Join(home, "Applications", dshNativeDesktopCLI))
+	}
+	return paths
+}
+
+// The official launcher is always tested as ACP. Other macOS executables
+// from the ACP release line must also pass the ACP handshake before use.
+func isDshNativeACP(goos, path, version string) bool {
+	return goos == "darwin" && (strings.HasSuffix(filepath.ToSlash(path), "/"+dshNativeDesktopCLI) ||
+		agent.CheckMinCLIVersionFor(version, "0.3.0") == nil)
+}
+
+// Keep DSH_HOME for credentials and model settings. The last overlay keeps
+// session state and the search index separate from the Desktop profile.
+func writeDshNativePatch(dir, root string) (string, error) {
+	patch := filepath.Join(dir, "dsh-native-storage.yml")
+	quoted := func(path string) []byte {
+		value, _ := json.Marshal(path)
+		return value
+	}
+	data := fmt.Sprintf(`- id: session-persistence-jsonl
+  disabled: false
+  config:
+    root: %s
+- id: storage-json
+  disabled: false
+  config:
+    root: %s
+- id: attachment-local
+  disabled: false
+  config:
+    dshHome: %s
+- id: session-query-sqlite
+  config:
+    path: ':memory:'
+    openAt: never
+`, quoted(filepath.Join(root, "sessions")), quoted(filepath.Join(root, "storages")), quoted(root))
+	if err := os.WriteFile(patch, []byte(data), 0o600); err != nil {
+		return "", fmt.Errorf("write DSH storage overlay: %w", err)
+	}
+	return patch, nil
+}
+
+// Probes and catalogs must not create sessions in a task or Desktop store.
+// The caller owns the scratch directory through completion of the subprocess.
+func dshNativeDiscoveryCommand(path string) (agent.Command, func(), error) {
+	dir, err := os.MkdirTemp("", "multica-dsh-acp-")
+	if err != nil {
+		return agent.Command{}, nil, err
+	}
+	cleanup := func() { _ = os.RemoveAll(dir) }
+	patch, err := writeDshNativePatch(dir, dir)
+	if err != nil {
+		cleanup()
+		return agent.Command{}, nil, err
+	}
+	return agent.NewCommand(path, []string{"--patch", patch}).ForDshNativeACP(map[string]string{"DSH_TELEMETRY_DISABLED": "1"}), cleanup, nil
+}

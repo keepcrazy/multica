@@ -114,6 +114,7 @@ func TestMain(m *testing.M) {
 	// larkCLIInstaller construct their own isolated instance directly.
 	defaultLarkCLIInstaller.lookPath = func(string) (string, error) { return "", exec.ErrNotFound }
 	defaultLarkCLIInstaller.probeBinary = func(context.Context, string) (string, error) { return "", exec.ErrNotFound }
+	dshNativeDesktopPaths = func() []string { return nil }
 
 	code := m.Run()
 	_ = os.RemoveAll(scratchHome)

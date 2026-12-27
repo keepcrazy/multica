@@ -478,6 +478,8 @@
     "legend_cache_read": "キャッシュ読み取り",
     "legend_cache_write": "キャッシュ書き込み",
     "empty_no_usage": "この期間には使用量がありません。",
+    "native_unreported": "DeepSeek Harness は実行を完了しましたが、課金対象の使用量を報告していません。トークン数、コスト、キャッシュによる節約額は不明です。",
+    "native_partial": "一部の使用量のみ表示：DeepSeek Harness の一部の実行では課金対象の使用量が報告されていません。報告済みの値だけを表示し、使用量が不完全な場合は時系列グラフと期間比較を非表示にします。",
     "empty_pricing_missing": "トークンは記録されましたが、次のモデルの価格情報がありません:",
     "empty_pricing_hint": "コスト合計に含めるには、カスタム単価を設定してください。",
     "empty_zero_cost": "トークンは記録されましたが、コスト計算の結果は $0 でした。",

@@ -113,6 +113,12 @@ type RuntimeUsageResponse struct {
 	UncostedCacheWriteTokens int64 `json:"uncosted_cache_write_tokens"`
 }
 
+// RuntimeUsageReport keeps missing usage separate from actual token rows.
+type RuntimeUsageReport struct {
+	Usage           []RuntimeUsageResponse `json:"usage"`
+	UnreportedDates []string               `json:"unreported_dates"`
+}
+
 // GetRuntimeUsage returns daily token usage for a runtime, aggregated from
 // per-task usage records captured by the daemon. This is scoped to
 // Daemon-executed tasks only (i.e. excludes users' local CLI usage of the
@@ -131,6 +137,28 @@ func (h *Handler) GetRuntimeUsage(w http.ResponseWriter, r *http.Request) {
 	resp, err := h.listRuntimeUsage(r.Context(), rt.ID, viewTZ, since)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to list usage")
+		return
+	}
+
+	// The report is opt-in so installed clients and the CLI still receive
+	// the original array of measured usage rows.
+	if r.URL.Query().Get("include_coverage") == "true" {
+		report := RuntimeUsageReport{Usage: resp, UnreportedDates: []string{}}
+		if rt.Provider == "dsh" {
+			dates, err := h.Queries.ListRuntimeUnreportedUsageDates(r.Context(), db.ListRuntimeUnreportedUsageDatesParams{
+				RuntimeID: rt.ID,
+				Since:     since,
+				Tz:        viewTZ,
+			})
+			if err != nil {
+				writeError(w, http.StatusInternalServerError, "failed to list usage coverage")
+				return
+			}
+			for _, date := range dates {
+				report.UnreportedDates = append(report.UnreportedDates, date.Time.Format("2006-01-02"))
+			}
+		}
+		writeJSON(w, http.StatusOK, report)
 		return
 	}
 
