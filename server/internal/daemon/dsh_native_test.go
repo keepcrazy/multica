@@ -33,13 +33,46 @@ func TestDshNativeRouting(t *testing.T) {
 	if got := probeAgentCLIs()["dsh"].Path; got != legacy {
 		t.Fatalf("explicit override resolved to %q", got)
 	}
-	for _, platform := range []string{"windows", "linux"} {
-		if len(dshNativeDesktopPathsFor(platform, t.TempDir())) != 0 || isDshNativeACP(platform, native, "0.3.0-rc.5") {
-			t.Fatalf("unverified native discovery enabled on %s", platform)
-		}
-	}
 	if isDshNativeACP("darwin", legacy, "0.2.2-rc.1") || !isDshNativeACP("darwin", legacy, "0.3.0-rc.5") {
 		t.Fatal("standalone CLI version misrouted")
+	}
+}
+
+func TestDshNativePlatformPaths(t *testing.T) {
+	localAppData := filepath.Join(t.TempDir(), "Local")
+	t.Setenv("LOCALAPPDATA", localAppData)
+	windowsPath := dshNativeDesktopPathsFor("windows", t.TempDir())
+	wantWindows := filepath.Join(localAppData, "Programs", filepath.FromSlash(dshNativeDesktopWindowsCLI))
+	if len(windowsPath) != 1 || windowsPath[0] != wantWindows {
+		t.Fatalf("windows standard launcher = %q, want %q", windowsPath, wantWindows)
+	}
+	t.Setenv("LOCALAPPDATA", "")
+	fallbackHome := t.TempDir()
+	windowsFallback := dshNativeDesktopPathsFor("windows", fallbackHome)
+	wantFallback := filepath.Join(fallbackHome, "AppData", "Local", "Programs", filepath.FromSlash(dshNativeDesktopWindowsCLI))
+	if len(windowsFallback) != 1 || windowsFallback[0] != wantFallback {
+		t.Fatalf("windows fallback launcher = %q, want %q", windowsFallback, wantFallback)
+	}
+	if !isDshNativeACP("windows", strings.ToUpper(windowsPath[0]), "0.2.2-rc.1") {
+		t.Fatal("windows standard launcher not routed to native ACP")
+	}
+	standalone := filepath.Join(t.TempDir(), "dsh.cmd")
+	if isDshNativeACP("windows", standalone, "0.2.2-rc.1") || !isDshNativeACP("windows", standalone, "0.3.0-rc.5") {
+		t.Fatal("windows standalone CLI version misrouted")
+	}
+	if len(dshNativeDesktopPathsFor("linux", t.TempDir())) != 0 || isDshNativeACP("linux", standalone, "0.3.0-rc.5") {
+		t.Fatal("native discovery enabled on linux")
+	}
+	macPaths := dshNativeDesktopPathsFor("darwin", "/Users/jane")
+	wantMac := []string{
+		filepath.Join("/Applications", dshNativeDesktopCLI),
+		filepath.Join("/Users/jane", "Applications", dshNativeDesktopCLI),
+	}
+	if len(macPaths) != 2 || macPaths[0] != wantMac[0] || macPaths[1] != wantMac[1] {
+		t.Fatalf("macOS standard launchers = %q, want %q", macPaths, wantMac)
+	}
+	if isDshNativeACP("darwin", strings.ToLower(macPaths[0]), "0.2.2-rc.1") {
+		t.Fatal("macOS standard launcher matched with the wrong case")
 	}
 }
 

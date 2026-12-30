@@ -2,7 +2,7 @@
 
 ## Context
 
-见 [提案](proposal.md#why) 和 [行为规格](specs/deepseek-harness-runtime/spec.md)。现有 DSH 内置注册先发现 CLI，再验证旧桥接；后端使用 `--profile multica --stdio`。macOS 已用官方 Desktop `0.3.0-rc.5` 的内置 CLI 验证 ACP 握手和创建会话，尚未通过 Multica 运行真实任务。仓库已有 Windows DSH 启动器候选、进程树管理及路径测试，但不能据此认定官方 Windows 安装的实际布局或 ACP 行为已经验证。
+见 [提案](proposal.md#why) 和 [行为规格](specs/deepseek-harness-runtime/spec.md)。现有 DSH 内置注册先发现 CLI，再验证旧桥接；后端使用 `--profile multica --stdio`。macOS 已用官方 Desktop `0.3.0-rc.5` 的内置 CLI 验证 ACP 握手和创建会话；Windows 已用官方 `0.4.0-rc.2` 标准用户安装的 `dsh.cmd` 验证握手、模型枚举和临时存储隔离，并通过 Multica 在 Windows 上完成真实模型聊天和看板任务；完整证据见[测试记录](test-record.md)。
 
 ## Goals / Non-Goals
 

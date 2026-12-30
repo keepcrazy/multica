@@ -169,7 +169,15 @@ func (c Command) Argv(args ...string) []string {
 // reintroduce GH #7046. TestOnlyLaunchGoSpawnsRuntimeProcesses enforces it.
 func (c Command) exec(ctx context.Context, args ...string) *exec.Cmd {
 	warnLaunchPrefixOverlap(c.Prefix, args, c.logger)
-	cmd := exec.CommandContext(ctx, c.Path, c.Argv(args...)...)
+	argv := c.Argv(args...)
+	cmd := exec.CommandContext(ctx, c.Path, argv...)
+	// Go passes argv directly to CreateProcess. On Windows, a .cmd launcher
+	// re-parses its arguments through cmd.exe, which mangles quoted paths
+	// containing spaces. Route native DSH's batch launcher explicitly.
+	if c.dshNativeACP && runtime.GOOS == "windows" &&
+		(strings.EqualFold(filepath.Ext(c.Path), ".cmd") || strings.EqualFold(filepath.Ext(c.Path), ".bat")) {
+		cmd = newWindowsDshBatchCommand(ctx, c.Path, argv)
+	}
 	cmd.Dir = c.probeDir
 	return newRuntimeCmd(cmd)
 }

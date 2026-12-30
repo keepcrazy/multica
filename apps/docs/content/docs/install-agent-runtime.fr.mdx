@@ -119,7 +119,7 @@ Vérifiez le chemin non interactif avec `codearts run --model provider/model "Re
 </Accordion>
 <Accordion title="DeepSeek Harness" id="deepseek-harness">
 
-**ACP natif sur macOS.** Installez une version compatible de DeepSeek Harness Desktop officiel dans le dossier d'applications standard et configurez les identifiants du modèle sur la machine du daemon. Le daemon privilégie le CLI fourni par l'application plutôt qu'un ancien `dsh` dans le `PATH` et vérifie la disponibilité d'ACP natif. Ni le pont Multica ni un paquet npm supplémentaire ne sont nécessaires. Si la sonde native échoue, le daemon signale l'échec sans installer le pont ni changer de protocole. La prise en charge native de l'installation officielle sous Windows n'a pas encore été vérifiée ; sous Windows, suivez les instructions du pont historique ci-dessous.
+**ACP natif sur macOS et Windows.** Installez une version compatible de DeepSeek Harness Desktop officiel à l'emplacement standard et configurez les identifiants du modèle sur la machine du daemon. Sous macOS, le daemon privilégie le CLI fourni par l'application plutôt qu'un ancien `dsh` dans le `PATH` ; sous Windows, il recherche l'installation standard par utilisateur sous `%LOCALAPPDATA%\Programs\DeepSeek Harness`. Il vérifie la disponibilité d'ACP natif. Ni le pont Multica ni un paquet npm supplémentaire ne sont nécessaires. Si la sonde native échoue, le daemon signale l'échec sans installer le pont ni changer de protocole.
 
 `MULTICA_DSH_PATH` est prioritaire sur la détection automatique. Indiquez l'exécutable à utiliser, y compris un ancien CLI compatible si vous souhaitez conserver le pont.
 
