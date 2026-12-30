@@ -129,7 +129,7 @@ Multica 使用 `amp --execute --stream-json --executor local`，通过标准输�
 </Accordion>
 <Accordion title="DeepSeek Harness" id="deepseek-harness">
 
-**macOS 原生 ACP。** 将兼容的官方 DeepSeek Harness Desktop 安装到标准应用目录，在守护进程所在设备上配置模型凭据。守护进程优先使用应用自带的 CLI，而不是 `PATH` 中的旧版 `dsh`，并检查原生 ACP 是否可用。无需安装 Multica 桥接或额外的 npm 包。如果原生探测失败，守护进程会报告失败，不安装桥接，也不切换协议。Windows 官方安装的原生支持尚未验证，请在 Windows 上继续使用下方旧桥接说明。
+**macOS 与 Windows 原生 ACP。** 将兼容的官方 DeepSeek Harness Desktop 安装到标准位置，在守护进程所在设备上配置模型凭据。macOS 上守护进程优先使用应用自带的 CLI，而不是 `PATH` 中的旧版 `dsh`；Windows 上会查找 `%LOCALAPPDATA%\Programs\DeepSeek Harness` 下的标准用户级安装。守护进程会检查原生 ACP 是否可用。无需安装 Multica 桥接或额外的 npm 包。如果原生探测失败，守护进程会报告失败，不安装桥接，也不切换协议。
 
 `MULTICA_DSH_PATH` 优先于自动发现。将它指向要使用的可执行文件。如果要继续使用旧桥接，也可以指定兼容的旧版 CLI。
 

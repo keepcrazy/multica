@@ -129,7 +129,7 @@ An explicit `MULTICA_CODEX_PATH` or a `codex` on `PATH` takes precedence over bu
 </Accordion>
 <Accordion title="DeepSeek Harness" id="deepseek-harness">
 
-**Native ACP on macOS.** Install a compatible official DeepSeek Harness Desktop in the standard application location and configure model credentials on the daemon machine. The daemon prefers its bundled CLI over an older `dsh` on `PATH` and checks native ACP availability. You do not need the Multica bridge or a separate npm installation. If the native probe fails, the daemon reports the failure without installing the bridge or switching protocols. Native support for the official Windows installation has not been verified; use the legacy bridge instructions below on Windows.
+**Native ACP on macOS and Windows.** Install a compatible official DeepSeek Harness Desktop in the standard application location and configure model credentials on the daemon machine. On macOS the daemon prefers its bundled CLI over an older `dsh` on `PATH`; on Windows it looks in the standard per-user installation under `%LOCALAPPDATA%\Programs\DeepSeek Harness`. It checks native ACP availability. You do not need the Multica bridge or a separate npm installation. If the native probe fails, the daemon reports the failure without installing the bridge or switching protocols.
 
 `MULTICA_DSH_PATH` takes precedence over automatic detection. Set it to the executable you want to use, including a compatible older bridge CLI if you want to keep using that bridge.
 

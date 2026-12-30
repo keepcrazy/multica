@@ -129,7 +129,7 @@ TUI だけでなく、`codearts run --model provider/model "OK とだけ返し�
 </Accordion>
 <Accordion title="DeepSeek Harness" id="deepseek-harness">
 
-**macOS のネイティブ ACP。** 対応する公式の DeepSeek Harness Desktop を標準のアプリケーションディレクトリにインストールし、デーモンが動作するマシンでモデルの認証情報を設定してください。デーモンは `PATH` 上の古い `dsh` よりもアプリ同梱の CLI を優先し、ネイティブ ACP が利用できるか確認します。Multica ブリッジや追加の npm パッケージは不要です。ネイティブのプローブに失敗した場合、デーモンはその失敗を報告し、ブリッジのインストールやプロトコルの切り替えは行いません。Windows の公式インストールにおけるネイティブ対応は未検証です。Windows では下記の従来のブリッジ手順を利用してください。
+**macOS と Windows のネイティブ ACP。** 対応する公式の DeepSeek Harness Desktop を標準の場所にインストールし、デーモンが動作するマシンでモデルの認証情報を設定してください。macOS では `PATH` 上の古い `dsh` よりもアプリ同梱の CLI を優先し、Windows では `%LOCALAPPDATA%\Programs\DeepSeek Harness` の標準のユーザー単位インストールを探します。デーモンはネイティブ ACP が利用できるか確認します。Multica ブリッジや追加の npm パッケージは不要です。ネイティブのプローブに失敗した場合、デーモンはその失敗を報告し、ブリッジのインストールやプロトコルの切り替えは行いません。
 
 `MULTICA_DSH_PATH` は自動検出より優先されます。利用したい実行ファイルを指定してください。従来のブリッジを継続する場合は、対応する古い CLI も指定できます。
 

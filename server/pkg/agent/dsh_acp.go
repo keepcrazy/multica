@@ -50,6 +50,7 @@ func startDshACP(command Command, env map[string]string, cwd string, client *her
 	if command.Path == "" {
 		command.Path = "dsh"
 	}
+	command.dshNativeACP = true
 	// The protocol gets a short grace to handle session/cancel before the
 	// owned process tree is terminated. Do not bind it directly to task ctx.
 	ctx, cancel := context.WithCancel(context.Background())

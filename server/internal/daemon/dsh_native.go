@@ -12,6 +12,7 @@ import (
 )
 
 const dshNativeDesktopCLI = "DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh"
+const dshNativeDesktopWindowsCLI = "DeepSeek Harness/resources/runtime/cli/bin/dsh.cmd"
 
 var dshNativeDesktopPaths = func() []string {
 	home, _ := os.UserHomeDir()
@@ -19,21 +20,45 @@ var dshNativeDesktopPaths = func() []string {
 }
 
 func dshNativeDesktopPathsFor(goos, home string) []string {
-	if goos != "darwin" {
-		return nil // Native Windows discovery needs verification against the official installer.
+	switch goos {
+	case "darwin":
+		paths := []string{filepath.Join("/Applications", dshNativeDesktopCLI)}
+		if home != "" {
+			paths = append(paths, filepath.Join(home, "Applications", dshNativeDesktopCLI))
+		}
+		return paths
+	case "windows":
+		localAppData := strings.TrimSpace(os.Getenv("LOCALAPPDATA"))
+		if localAppData == "" && home != "" {
+			localAppData = filepath.Join(home, "AppData", "Local")
+		}
+		if localAppData != "" {
+			return []string{filepath.Join(localAppData, "Programs", filepath.FromSlash(dshNativeDesktopWindowsCLI))}
+		}
 	}
-	paths := []string{filepath.Join("/Applications", dshNativeDesktopCLI)}
-	if home != "" {
-		paths = append(paths, filepath.Join(home, "Applications", dshNativeDesktopCLI))
-	}
-	return paths
+	return nil
 }
 
-// The official launcher is always tested as ACP. Other macOS executables
-// from the ACP release line must also pass the ACP handshake before use.
+// The official launchers are always tested as ACP. Other executables from the
+// ACP release line must also pass the ACP handshake before use.
 func isDshNativeACP(goos, path, version string) bool {
-	return goos == "darwin" && (strings.HasSuffix(filepath.ToSlash(path), "/"+dshNativeDesktopCLI) ||
-		agent.CheckMinCLIVersionFor(version, "0.3.0") == nil)
+	var official string
+	switch goos {
+	case "darwin":
+		official = dshNativeDesktopCLI
+	case "windows":
+		official = dshNativeDesktopWindowsCLI
+	default:
+		return false
+	}
+	slashed := filepath.ToSlash(path)
+	official = filepath.ToSlash(official)
+	// Windows paths are case-insensitive; macOS keeps the exact app name.
+	if goos == "windows" {
+		slashed, official = strings.ToLower(slashed), strings.ToLower(official)
+	}
+	isOfficial := strings.HasSuffix(slashed, "/"+official)
+	return isOfficial || agent.CheckMinCLIVersionFor(version, "0.3.0") == nil
 }
 
 // Keep DSH_HOME for credentials and model settings. The last overlay keeps

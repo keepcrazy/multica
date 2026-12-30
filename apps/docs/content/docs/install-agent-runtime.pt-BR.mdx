@@ -129,7 +129,7 @@ Uma variável `MULTICA_CODEX_PATH` explícita ou um `codex` no `PATH` tem preced
 </Accordion>
 <Accordion title="DeepSeek Harness" id="deepseek-harness">
 
-**ACP nativo no macOS.** Instale uma versão compatível do DeepSeek Harness Desktop oficial no diretório padrão de aplicativos e configure as credenciais do modelo na máquina do daemon. O daemon dá preferência à CLI incluída no aplicativo em vez de um `dsh` mais antigo no `PATH` e verifica a disponibilidade do ACP nativo. Não é necessário instalar a ponte do Multica ou um pacote npm adicional. Se a sondagem nativa falhar, o daemon reporta a falha sem instalar a ponte nem trocar de protocolo. O suporte nativo à instalação oficial no Windows ainda não foi verificado; no Windows, siga as instruções da ponte legada abaixo.
+**ACP nativo no macOS e no Windows.** Instale uma versão compatível do DeepSeek Harness Desktop oficial no local padrão e configure as credenciais do modelo na máquina do daemon. No macOS, o daemon dá preferência à CLI incluída no aplicativo em vez de um `dsh` mais antigo no `PATH`; no Windows, ele procura a instalação padrão por usuário em `%LOCALAPPDATA%\Programs\DeepSeek Harness`. Ele verifica a disponibilidade do ACP nativo. Não é necessário instalar a ponte do Multica ou um pacote npm adicional. Se a sondagem nativa falhar, o daemon reporta a falha sem instalar a ponte nem trocar de protocolo.
 
 `MULTICA_DSH_PATH` tem prioridade sobre a detecção automática. Aponte para o executável que deseja usar, inclusive uma CLI antiga compatível se quiser continuar usando a ponte.
 
