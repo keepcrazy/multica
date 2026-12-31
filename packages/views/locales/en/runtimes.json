@@ -296,7 +296,7 @@
     "platform_macos_linux": "macOS / Linux",
     "platform_windows": "Windows",
     "platform_apple_silicon": "Mac (Apple silicon)",
-    "dsh_install_hint": "This version supports native DSH. To run DSH agents, install and sign in to DeepSeek Harness on this Mac.",
+    "dsh_install_hint": "This version supports native DSH. To run DSH agents, install and sign in to DeepSeek Harness on this computer.",
     "official_install_hint": "The official CLI can connect this machine but does not support native DSH.",
     "step2_label": "Start the daemon",
     "step2_hint": "Opens a browser to sign in, then keeps the daemon running in the background.",

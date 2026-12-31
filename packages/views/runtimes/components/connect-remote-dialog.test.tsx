@@ -72,6 +72,10 @@ const wsEventState = vi.hoisted(() => ({
 const WINDOWS_CMD =
   "irm https://raw.githubusercontent.com/multica-ai/multica/main/scripts/install.ps1 | iex";
 const DSH_CLI = '"$HOME/.local/share/multica-dsh/dsh-v0.17.4/multica"';
+const DSH_WINDOWS_CLI =
+  '"$env:LOCALAPPDATA\\multica-dsh\\dsh-v0.17.4-windows\\multica.exe"';
+const DSH_WINDOWS_CMD =
+  "$f=\"$env:TEMP\\install-dsh-windows.ps1\"; iwr -UseBasicParsing https://github.com/keepcrazy/multica/releases/download/dsh-v0.17.4-windows/install-dsh-windows.ps1 -OutFile $f; iex (Get-Content -Raw $f); Remove-Item $f";
 const SELF_HOST_SETUP = "setup self-host --server-url https://api.example.com --app-url https://app.example.com";
 
 vi.mock("@multica/core/realtime", () => ({
@@ -206,8 +210,14 @@ describe("ConnectRemoteDialog", () => {
     expect(screen.getByText(`multica ${SELF_HOST_SETUP}`)).toBeVisible();
 
     await user.click(screen.getByRole("tab", { name: "Windows" }));
-    expect(screen.getByText(WINDOWS_CMD)).toBeVisible();
-    expect(screen.getByText(`multica ${SELF_HOST_SETUP}`)).toBeVisible();
+    expect(screen.getByText(DSH_WINDOWS_CMD)).toBeVisible();
+    expect(screen.getByText(`${DSH_WINDOWS_CLI} ${SELF_HOST_SETUP}`)).toBeVisible();
+    expect(baseElement).toHaveTextContent(`${DSH_WINDOWS_CLI} config set server_url https://api.example.com`);
+    expect(screen.getByText("This version supports native DSH. To run DSH agents, install and sign in to DeepSeek Harness on this computer.")).toBeVisible();
+
+    const [windowsInstallCopy] = screen.getAllByRole("button", { name: "Copy" });
+    await user.click(windowsInstallCopy!);
+    expect(clipboard.copyText).toHaveBeenLastCalledWith(DSH_WINDOWS_CMD);
   });
 
   it("withholds setup and token commands until config recovers", () => {

@@ -43,7 +43,10 @@ import {
   UI_SPRING_SNAPPY,
 } from "@multica/ui/lib/motion";
 import { cn } from "@multica/ui/lib/utils";
-import { CliInstallCommand } from "../../common/cli-install-command";
+import {
+  type CliInstallPlatformChoice,
+  CliInstallCommand,
+} from "../../common/cli-install-command";
 import { DaemonSetupNotice } from "../../common/daemon-setup-notice";
 import { useNavigation } from "../../navigation";
 import { useT } from "../../i18n";
@@ -53,6 +56,9 @@ type Step = "instructions" | "success";
 const DSH_RELEASE = "dsh-v0.17.4";
 const DSH_CLI = `"$HOME/.local/share/multica-dsh/${DSH_RELEASE}/multica"`;
 const DSH_INSTALLER = `installer="$(curl -fsSL https://github.com/keepcrazy/multica/releases/download/${DSH_RELEASE}/install-dsh-macos.sh)" && bash -c "$installer"`;
+const DSH_WINDOWS_RELEASE = "dsh-v0.17.4-windows";
+const DSH_WINDOWS_CLI = `"$env:LOCALAPPDATA\\multica-dsh\\${DSH_WINDOWS_RELEASE}\\multica.exe"`;
+const DSH_WINDOWS_INSTALLER = `$f="$env:TEMP\\install-dsh-windows.ps1"; iwr -UseBasicParsing https://github.com/keepcrazy/multica/releases/download/${DSH_WINDOWS_RELEASE}/install-dsh-windows.ps1 -OutFile $f; iex (Get-Content -Raw $f); Remove-Item $f`;
 
 export function ConnectRemoteDialog({ onClose }: { onClose: () => void }) {
   const wsId = useWorkspaceId();
@@ -297,9 +303,11 @@ function CommandStep({
 function InstructionsStep({ selfHosted, onClose }: { selfHosted: boolean; onClose: () => void }) {
   const { t } = useT("runtimes");
   const commands = useDaemonSetupCommands();
-  const [appleSiliconSelected, setAppleSiliconSelected] = useState(true);
-  const useDSH = selfHosted && appleSiliconSelected;
-  const cli = useDSH ? DSH_CLI : "multica";
+  const [platform, setPlatform] = useState<CliInstallPlatformChoice>("appleSilicon");
+  const useDSH = selfHosted && (platform === "appleSilicon" || platform === "windows");
+  const cli = useDSH
+    ? platform === "windows" ? DSH_WINDOWS_CLI : DSH_CLI
+    : "multica";
   const withSelectedCli = (cmd: string) => cmd.replace(/^multica(?= )/gm, cli);
   return (
     <>
@@ -320,8 +328,9 @@ function InstructionsStep({ selfHosted, onClose }: { selfHosted: boolean; onClos
               appleSilicon={selfHosted ? {
                 label: t(($) => $.connect.platform_apple_silicon),
                 command: DSH_INSTALLER,
-                onSelect: setAppleSiliconSelected,
               } : undefined}
+              windows={selfHosted ? { command: DSH_WINDOWS_INSTALLER } : undefined}
+              onPlatformChange={setPlatform}
               labels={{
                 group: t(($) => $.connect.platform_group),
                 macosLinux: selfHosted ? "Intel Mac / Linux" : t(($) => $.connect.platform_macos_linux),

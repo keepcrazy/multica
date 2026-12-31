@@ -288,7 +288,7 @@
     "platform_macos_linux": "macOS / Linux",
     "platform_windows": "Windows",
     "platform_apple_silicon": "Mac（Apple シリコン）",
-    "dsh_install_hint": "このバージョンはネイティブ DSH に対応しています。DSH エージェントを実行するには、この Mac に DeepSeek Harness をインストールし、サインインしてください。",
+    "dsh_install_hint": "このバージョンはネイティブ DSH に対応しています。DSH エージェントを実行するには、このコンピューターに DeepSeek Harness をインストールし、サインインしてください。",
     "official_install_hint": "公式 CLI でもこのコンピュータを接続できますが、ネイティブ DSH には対応していません。",
     "step2_label": "デーモンを起動",
     "step2_hint": "サインインのためにブラウザを開き、その後デーモンをバックグラウンドで実行し続けます。",

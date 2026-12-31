@@ -296,7 +296,7 @@
     "platform_macos_linux": "macOS / Linux",
     "platform_windows": "Windows",
     "platform_apple_silicon": "Mac (puce Apple)",
-    "dsh_install_hint": "Cette version prend en charge DSH en natif. Pour exécuter des agents DSH, installez DeepSeek Harness et connectez-vous sur ce Mac.",
+    "dsh_install_hint": "Cette version prend en charge DSH en natif. Pour exécuter des agents DSH, installez DeepSeek Harness et connectez-vous sur cet ordinateur.",
     "official_install_hint": "Le CLI officiel peut connecter cet ordinateur, mais ne prend pas en charge DSH en natif.",
     "step2_label": "Démarrer le daemon",
     "step2_hint": "Ouvre un navigateur pour la connexion, puis laisse le daemon tourner en arrière-plan.",
