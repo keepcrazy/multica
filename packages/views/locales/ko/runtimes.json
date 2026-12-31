@@ -302,7 +302,7 @@
     "platform_macos_linux": "macOS / Linux",
     "platform_windows": "Windows",
     "platform_apple_silicon": "Mac(Apple Silicon)",
-    "dsh_install_hint": "이 버전은 네이티브 DSH를 지원합니다. DSH 에이전트를 실행하려면 이 Mac에 DeepSeek Harness를 설치하고 로그인하세요.",
+    "dsh_install_hint": "이 버전은 네이티브 DSH를 지원합니다. DSH 에이전트를 실행하려면 이 컴퓨터에 DeepSeek Harness를 설치하고 로그인하세요.",
     "official_install_hint": "공식 CLI로 이 컴퓨터를 연결할 수 있지만 네이티브 DSH는 지원하지 않습니다.",
     "step2_label": "데몬 시작",
     "step2_hint": "로그인을 위해 브라우저를 열고, 이후 데몬을 백그라운드에서 계속 실행합니다.",

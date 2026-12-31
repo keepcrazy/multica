@@ -25,6 +25,7 @@ export const CLI_INSTALL_COMMANDS = {
 } as const;
 
 export type CliInstallPlatform = keyof typeof CLI_INSTALL_COMMANDS;
+export type CliInstallPlatformChoice = "appleSilicon" | CliInstallPlatform;
 
 /** Tab order. macOS / Linux stays first so the default matches the old single command. */
 const PLATFORMS = [
@@ -52,19 +53,23 @@ export function CliInstallCommand({
   labels,
   classNames,
   appleSilicon,
+  windows,
+  onPlatformChange,
   children,
 }: {
   labels: CliInstallCommandLabels;
   /** Palette overrides for surfaces that do not use the product tokens. */
   classNames?: { list?: string; trigger?: string };
-  appleSilicon?: { label: string; command: string; onSelect: (selected: boolean) => void };
+  appleSilicon?: { label: string; command: string };
+  windows?: { command: string };
+  onPlatformChange?: (platform: CliInstallPlatformChoice) => void;
   children: (command: string) => ReactNode;
 }) {
   const platforms = appleSilicon ? (["appleSilicon", ...PLATFORMS] as const) : PLATFORMS;
   return (
     <Tabs
       defaultValue={platforms[0]}
-      onValueChange={appleSilicon && ((value) => appleSilicon.onSelect(value === "appleSilicon"))}
+      onValueChange={(value) => onPlatformChange?.(value as CliInstallPlatformChoice)}
     >
       <TabsList
         aria-label={labels.group}
@@ -85,6 +90,8 @@ export function CliInstallCommand({
         <TabsContent key={platform} value={platform}>
           {platform === "appleSilicon"
             ? appleSilicon && children(appleSilicon.command)
+            : platform === "windows" && windows
+              ? children(windows.command)
             : children(CLI_INSTALL_COMMANDS[platform])}
         </TabsContent>
       ))}

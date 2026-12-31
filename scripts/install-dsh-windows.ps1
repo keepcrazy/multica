@@ -20,8 +20,8 @@ New-Item -ItemType Directory -Path $tmp -Force | Out-Null
 try {
   $zip = Join-Path $tmp $asset
   $sha = "$zip.sha256"
-  $localZip = Join-Path $PSScriptRoot $asset
-  if (Test-Path -LiteralPath $localZip) {
+  $localZip = if ($PSScriptRoot) { Join-Path $PSScriptRoot $asset } else { $null }
+  if ($localZip -and (Test-Path -LiteralPath $localZip)) {
     Copy-Item -LiteralPath $localZip -Destination $zip
     $localSha = "$localZip.sha256"
     if (-not (Test-Path -LiteralPath $localSha)) {

@@ -302,7 +302,7 @@
     "platform_macos_linux": "macOS / Linux",
     "platform_windows": "Windows",
     "platform_apple_silicon": "Apple 晶片 Mac",
-    "dsh_install_hint": "此版本支援原生 DSH。若要執行 DSH AI 代理，請先在這臺 Mac 上安裝 DeepSeek Harness 並登入。",
+    "dsh_install_hint": "此版本支援原生 DSH。若要執行 DSH AI 代理，請先在這臺裝置上安裝 DeepSeek Harness 並登入。",
     "official_install_hint": "官方 CLI 可以連線這臺電腦，但不支援原生 DSH。",
     "step2_label": "啟動守護程序",
     "step2_hint": "會開啟瀏覽器登入，然後在後臺保持守護程序執行。",
