@@ -73,7 +73,7 @@ const WINDOWS_CMD =
   "irm https://raw.githubusercontent.com/multica-ai/multica/main/scripts/install.ps1 | iex";
 const DSH_CLI = '"$HOME/.local/share/multica-dsh/dsh-v0.17.4/multica"';
 const DSH_WINDOWS_CLI =
-  '"$env:LOCALAPPDATA\\multica-dsh\\dsh-v0.17.4-windows\\multica.exe"';
+  '& "$env:LOCALAPPDATA\\multica-dsh\\dsh-v0.17.4-windows\\multica.exe"';
 const DSH_WINDOWS_CMD =
   "$f=\"$env:TEMP\\install-dsh-windows.ps1\"; iwr -UseBasicParsing https://github.com/keepcrazy/multica/releases/download/dsh-v0.17.4-windows/install-dsh-windows.ps1 -OutFile $f; iex (Get-Content -Raw $f); Remove-Item $f";
 const SELF_HOST_SETUP = "setup self-host --server-url https://api.example.com --app-url https://app.example.com";
@@ -185,7 +185,7 @@ describe("ConnectRemoteDialog", () => {
     );
   });
 
-  it("copies the pinned Apple silicon installer and uses that binary for self-host setup", async () => {
+  it("copies the pinned installers and uses the selected binary for self-host setup", async () => {
     const user = userEvent.setup();
     const { baseElement } = renderDialog({
       daemonSetupTarget: "self_host",
@@ -215,9 +215,11 @@ describe("ConnectRemoteDialog", () => {
     expect(baseElement).toHaveTextContent(`${DSH_WINDOWS_CLI} config set server_url https://api.example.com`);
     expect(screen.getByText("This version supports native DSH. To run DSH agents, install and sign in to DeepSeek Harness on this computer.")).toBeVisible();
 
-    const [windowsInstallCopy] = screen.getAllByRole("button", { name: "Copy" });
+    const [windowsInstallCopy, windowsSetupCopy] = screen.getAllByRole("button", { name: "Copy" });
     await user.click(windowsInstallCopy!);
     expect(clipboard.copyText).toHaveBeenLastCalledWith(DSH_WINDOWS_CMD);
+    await user.click(windowsSetupCopy!);
+    expect(clipboard.copyText).toHaveBeenLastCalledWith(`${DSH_WINDOWS_CLI} ${SELF_HOST_SETUP}`);
   });
 
   it("withholds setup and token commands until config recovers", () => {
