@@ -39,7 +39,7 @@ macOS 官方 `0.4.0-rc.2` 在临时 `DSH_HOME` 和临时 `TMPDIR` 下返回版�
 - 产物为本地构建，源码是 HEAD `459e7d4b0fd4559b3b6324060e370729dc980210` 加未提交改动，构建标记为 dirty；没有创建提交或发布标签。
 - `multica-windows-amd64.zip` 含 `multica.exe`、`LICENSE`、`NOTICE`；SHA-256 为 `b71c5a475fc5494cd4d382fccd35efec34782fc2ae2227d74fe4e26b1c386a10`。
 - `install-dsh-windows.ps1` 在目标 Windows 上以临时 `LOCALAPPDATA` 验证：使用同目录 zip 安装成功；设置本地 HTTP 的 `MULTICA_DSH_BASE_URL` 后下载安装成功；篡改校验和后退出码 1，未生成可执行文件；临时目录已清理。安装后的二进制版本输出为 `0.17.4-dsh`、`windows/amd64`。
-- 脚本默认 release 名 `dsh-v0.17.4-windows` 只是本地候选，未上传 GitHub。隔离验证阶段没有执行 setup、登录、连接自建站点或写入真实用户安装目录；这些步骤随后由用户在目标 Windows 上完成。
+- 本地包验证时 release 名 `dsh-v0.17.4-windows` 尚未上传 GitHub；随后已发布为预发行，包含安装脚本、Windows 压缩包和校验文件。隔离验证阶段没有执行 setup、登录、连接自建站点或写入真实用户安装目录；这些步骤随后由用户在目标 Windows 上完成。
 
 ## 目标 Windows 实机验收
 
