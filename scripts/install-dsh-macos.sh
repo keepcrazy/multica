@@ -7,7 +7,7 @@ if [[ $(uname -s) != Darwin ]] || [[ $(sysctl -n hw.optional.arm64 2>/dev/null) 
   exit 1
 fi
 
-release=dsh-v0.17.4
+release=dsh-v0.19.2
 base="https://github.com/keepcrazy/multica/releases/download/$release"
 asset=multica-darwin-arm64.tar.gz
 dir="$HOME/.local/share/multica-dsh/$release"

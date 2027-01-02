@@ -6,7 +6,7 @@ if (-not [Environment]::Is64BitOperatingSystem -or $env:PROCESSOR_ARCHITECTURE -
   throw "This installer requires 64-bit Windows on x64."
 }
 
-$release = "dsh-v0.17.4-windows"
+$release = "dsh-v0.19.2"
 $asset = "multica-windows-amd64.zip"
 $base = if ($env:MULTICA_DSH_BASE_URL) {
   $env:MULTICA_DSH_BASE_URL.TrimEnd("/")

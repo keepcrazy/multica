@@ -71,11 +71,11 @@ const wsEventState = vi.hoisted(() => ({
 
 const WINDOWS_CMD =
   "irm https://raw.githubusercontent.com/multica-ai/multica/main/scripts/install.ps1 | iex";
-const DSH_CLI = '"$HOME/.local/share/multica-dsh/dsh-v0.17.4/multica"';
+const DSH_CLI = '"$HOME/.local/share/multica-dsh/dsh-v0.19.2/multica"';
 const DSH_WINDOWS_CLI =
-  '& "$env:LOCALAPPDATA\\multica-dsh\\dsh-v0.17.4-windows\\multica.exe"';
+  '& "$env:LOCALAPPDATA\\multica-dsh\\dsh-v0.19.2\\multica.exe"';
 const DSH_WINDOWS_CMD =
-  "$f=\"$env:TEMP\\install-dsh-windows.ps1\"; iwr -UseBasicParsing https://github.com/keepcrazy/multica/releases/download/dsh-v0.17.4-windows/install-dsh-windows.ps1 -OutFile $f; iex (Get-Content -Raw $f); Remove-Item $f";
+  "$f=\"$env:TEMP\\install-dsh-windows.ps1\"; iwr -UseBasicParsing https://github.com/keepcrazy/multica/releases/download/dsh-v0.19.2/install-dsh-windows.ps1 -OutFile $f; iex (Get-Content -Raw $f); Remove-Item $f";
 const SELF_HOST_SETUP = "setup self-host --server-url https://api.example.com --app-url https://app.example.com";
 
 vi.mock("@multica/core/realtime", () => ({
@@ -196,7 +196,7 @@ describe("ConnectRemoteDialog", () => {
     const [installCopy, setupCopy] = screen.getAllByRole("button", { name: "Copy" });
     await user.click(installCopy!);
     expect(clipboard.copyText).toHaveBeenLastCalledWith(expect.stringContaining(
-      "https://github.com/keepcrazy/multica/releases/download/dsh-v0.17.4/install-dsh-macos.sh",
+      "https://github.com/keepcrazy/multica/releases/download/dsh-v0.19.2/install-dsh-macos.sh",
     ));
     await user.click(setupCopy!);
     expect(clipboard.copyText).toHaveBeenLastCalledWith(`${DSH_CLI} ${SELF_HOST_SETUP}`);

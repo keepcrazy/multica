@@ -20,7 +20,7 @@ cat > "$fixture/bin/curl" <<'EOF'
 set -eu
 test "$1" = -fsSL && test "$3" = -o
 case "$2" in
-  https://github.com/keepcrazy/multica/releases/download/dsh-v0.17.4/multica-darwin-arm64.tar.gz*) cp "$fixture/${2##*/}" "$4" ;;
+  https://github.com/keepcrazy/multica/releases/download/dsh-v0.19.2/multica-darwin-arm64.tar.gz*) cp "$fixture/${2##*/}" "$4" ;;
   *) exit 1 ;;
 esac
 EOF
@@ -32,7 +32,7 @@ printf '#!/bin/sh\necho custom-multica\n' > "$fixture/multica"
 
 if TEST_OS=Linux bash "$script"; then exit 1; fi
 bash "$script"
-cli="$HOME/.local/share/multica-dsh/dsh-v0.17.4/multica"
+cli="$HOME/.local/share/multica-dsh/dsh-v0.19.2/multica"
 [[ $("$cli") == custom-multica ]]
 
 printf 'tampered\n' > "$fixture/$asset"

@@ -53,10 +53,10 @@ import { useT } from "../../i18n";
 
 type Step = "instructions" | "success";
 
-const DSH_RELEASE = "dsh-v0.17.4";
+const DSH_RELEASE = "dsh-v0.19.2";
 const DSH_CLI = `"$HOME/.local/share/multica-dsh/${DSH_RELEASE}/multica"`;
 const DSH_INSTALLER = `installer="$(curl -fsSL https://github.com/keepcrazy/multica/releases/download/${DSH_RELEASE}/install-dsh-macos.sh)" && bash -c "$installer"`;
-const DSH_WINDOWS_RELEASE = "dsh-v0.17.4-windows";
+const DSH_WINDOWS_RELEASE = "dsh-v0.19.2";
 const DSH_WINDOWS_CLI = `& "$env:LOCALAPPDATA\\multica-dsh\\${DSH_WINDOWS_RELEASE}\\multica.exe"`;
 const DSH_WINDOWS_INSTALLER = `$f="$env:TEMP\\install-dsh-windows.ps1"; iwr -UseBasicParsing https://github.com/keepcrazy/multica/releases/download/${DSH_WINDOWS_RELEASE}/install-dsh-windows.ps1 -OutFile $f; iex (Get-Content -Raw $f); Remove-Item $f`;
 
