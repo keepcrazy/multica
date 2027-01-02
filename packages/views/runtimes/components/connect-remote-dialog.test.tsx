@@ -204,10 +204,25 @@ describe("ConnectRemoteDialog", () => {
     expect(baseElement).toHaveTextContent(`${DSH_CLI} config set app_url https://app.example.com`);
     expect(baseElement).toHaveTextContent(`${DSH_CLI} daemon start`);
 
-    await user.click(screen.getByRole("tab", { name: "Intel Mac / Linux" }));
+    await user.click(screen.getByRole("tab", { name: "Linux" }));
+    expect(screen.getByText("This version supports native DSH. To run DSH agents, install and sign in to DeepSeek Harness on this computer.")).toBeVisible();
+    expect(screen.getByText(/releases\/download\/dsh-v0\.19\.2\/install-dsh-linux\.sh/)).toBeVisible();
+    expect(screen.getByText(`${DSH_CLI} ${SELF_HOST_SETUP}`)).toBeVisible();
+    expect(baseElement).toHaveTextContent(`${DSH_CLI} config set server_url https://api.example.com`);
+    const [linuxInstallCopy, linuxSetupCopy] = screen.getAllByRole("button", { name: "Copy" });
+    await user.click(linuxInstallCopy!);
+    expect(clipboard.copyText).toHaveBeenLastCalledWith(expect.stringContaining(
+      "https://github.com/keepcrazy/multica/releases/download/dsh-v0.19.2/install-dsh-linux.sh",
+    ));
+    await user.click(linuxSetupCopy!);
+    expect(clipboard.copyText).toHaveBeenLastCalledWith(`${DSH_CLI} ${SELF_HOST_SETUP}`);
+
+    await user.click(screen.getByRole("tab", { name: "Intel Mac" }));
+    expect(screen.queryByRole("tab", { name: "Intel Mac / Linux" })).not.toBeInTheDocument();
     expect(screen.getByText("The official CLI can connect this machine but does not support native DSH.")).toBeVisible();
     expect(screen.getByText(/raw\.githubusercontent\.com\/multica-ai\/multica\/main\/scripts\/install\.sh/)).toBeVisible();
     expect(screen.getByText(`multica ${SELF_HOST_SETUP}`)).toBeVisible();
+    expect(screen.queryByText(/install-dsh-linux\.sh/)).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("tab", { name: "Windows" }));
     expect(screen.getByText(DSH_WINDOWS_CMD)).toBeVisible();

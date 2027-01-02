@@ -56,6 +56,7 @@ type Step = "instructions" | "success";
 const DSH_RELEASE = "dsh-v0.19.2";
 const DSH_CLI = `"$HOME/.local/share/multica-dsh/${DSH_RELEASE}/multica"`;
 const DSH_INSTALLER = `installer="$(curl -fsSL https://github.com/keepcrazy/multica/releases/download/${DSH_RELEASE}/install-dsh-macos.sh)" && bash -c "$installer"`;
+const DSH_LINUX_INSTALLER = `installer="$(curl -fsSL https://github.com/keepcrazy/multica/releases/download/${DSH_RELEASE}/install-dsh-linux.sh)" && bash -c "$installer"`;
 const DSH_WINDOWS_RELEASE = "dsh-v0.19.2";
 const DSH_WINDOWS_CLI = `& "$env:LOCALAPPDATA\\multica-dsh\\${DSH_WINDOWS_RELEASE}\\multica.exe"`;
 const DSH_WINDOWS_INSTALLER = `$f="$env:TEMP\\install-dsh-windows.ps1"; iwr -UseBasicParsing https://github.com/keepcrazy/multica/releases/download/${DSH_WINDOWS_RELEASE}/install-dsh-windows.ps1 -OutFile $f; iex (Get-Content -Raw $f); Remove-Item $f`;
@@ -304,7 +305,7 @@ function InstructionsStep({ selfHosted, onClose }: { selfHosted: boolean; onClos
   const { t } = useT("runtimes");
   const commands = useDaemonSetupCommands();
   const [platform, setPlatform] = useState<CliInstallPlatformChoice>("appleSilicon");
-  const useDSH = selfHosted && (platform === "appleSilicon" || platform === "windows");
+  const useDSH = selfHosted && (platform === "appleSilicon" || platform === "windows" || platform === "linux");
   const cli = useDSH
     ? platform === "windows" ? DSH_WINDOWS_CLI : DSH_CLI
     : "multica";
@@ -329,11 +330,12 @@ function InstructionsStep({ selfHosted, onClose }: { selfHosted: boolean; onClos
                 label: t(($) => $.connect.platform_apple_silicon),
                 command: DSH_INSTALLER,
               } : undefined}
+              linux={selfHosted ? { label: "Linux", command: DSH_LINUX_INSTALLER } : undefined}
               windows={selfHosted ? { command: DSH_WINDOWS_INSTALLER } : undefined}
               onPlatformChange={setPlatform}
               labels={{
                 group: t(($) => $.connect.platform_group),
-                macosLinux: selfHosted ? "Intel Mac / Linux" : t(($) => $.connect.platform_macos_linux),
+                macosLinux: selfHosted ? "Intel Mac" : t(($) => $.connect.platform_macos_linux),
                 windows: t(($) => $.connect.platform_windows),
               }}
             >

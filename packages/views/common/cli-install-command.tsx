@@ -25,7 +25,7 @@ export const CLI_INSTALL_COMMANDS = {
 } as const;
 
 export type CliInstallPlatform = keyof typeof CLI_INSTALL_COMMANDS;
-export type CliInstallPlatformChoice = "appleSilicon" | CliInstallPlatform;
+export type CliInstallPlatformChoice = "appleSilicon" | "linux" | CliInstallPlatform;
 
 /** Tab order. macOS / Linux stays first so the default matches the old single command. */
 const PLATFORMS = [
@@ -53,6 +53,7 @@ export function CliInstallCommand({
   labels,
   classNames,
   appleSilicon,
+  linux,
   windows,
   onPlatformChange,
   children,
@@ -61,11 +62,18 @@ export function CliInstallCommand({
   /** Palette overrides for surfaces that do not use the product tokens. */
   classNames?: { list?: string; trigger?: string };
   appleSilicon?: { label: string; command: string };
+  /** Self-hosted Linux tab, shown after the macOS / Linux tab. */
+  linux?: { label: string; command: string };
   windows?: { command: string };
   onPlatformChange?: (platform: CliInstallPlatformChoice) => void;
   children: (command: string) => ReactNode;
 }) {
-  const platforms = appleSilicon ? (["appleSilicon", ...PLATFORMS] as const) : PLATFORMS;
+  const platforms: readonly CliInstallPlatformChoice[] = [
+    ...(appleSilicon ? (["appleSilicon"] as const) : []),
+    ...PLATFORMS.slice(0, 1),
+    ...(linux ? (["linux"] as const) : []),
+    ...PLATFORMS.slice(1),
+  ];
   return (
     <Tabs
       defaultValue={platforms[0]}
@@ -82,7 +90,11 @@ export function CliInstallCommand({
             value={platform}
             className={classNames?.trigger}
           >
-            {platform === "appleSilicon" ? appleSilicon?.label : labels[platform]}
+            {platform === "appleSilicon"
+              ? appleSilicon?.label
+              : platform === "linux"
+                ? linux?.label
+                : labels[platform]}
           </TabsTrigger>
         ))}
       </TabsList>
@@ -90,6 +102,8 @@ export function CliInstallCommand({
         <TabsContent key={platform} value={platform}>
           {platform === "appleSilicon"
             ? appleSilicon && children(appleSilicon.command)
+            : platform === "linux"
+              ? linux && children(linux.command)
             : platform === "windows" && windows
               ? children(windows.command)
             : children(CLI_INSTALL_COMMANDS[platform])}

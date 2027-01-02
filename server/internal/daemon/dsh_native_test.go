@@ -60,8 +60,12 @@ func TestDshNativePlatformPaths(t *testing.T) {
 	if isDshNativeACP("windows", standalone, "0.2.2-rc.1") || !isDshNativeACP("windows", standalone, "0.3.0-rc.5") {
 		t.Fatal("windows standalone CLI version misrouted")
 	}
-	if len(dshNativeDesktopPathsFor("linux", t.TempDir())) != 0 || isDshNativeACP("linux", standalone, "0.3.0-rc.5") {
-		t.Fatal("native discovery enabled on linux")
+	if len(dshNativeDesktopPathsFor("linux", t.TempDir())) != 0 {
+		t.Fatal("linux should not look for a desktop DSH launcher")
+	}
+	linuxCLI := filepath.Join(t.TempDir(), "dsh")
+	if isDshNativeACP("linux", linuxCLI, "0.2.2-rc.1") || !isDshNativeACP("linux", linuxCLI, "0.3.0-rc.5") || !isDshNativeACP("linux", linuxCLI, "0.4.0-rc.2") {
+		t.Fatal("linux standalone CLI version misrouted")
 	}
 	macPaths := dshNativeDesktopPathsFor("darwin", "/Users/jane")
 	wantMac := []string{

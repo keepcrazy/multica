@@ -42,6 +42,11 @@ func dshNativeDesktopPathsFor(goos, home string) []string {
 // The official launchers are always tested as ACP. Other executables from the
 // ACP release line must also pass the ACP handshake before use.
 func isDshNativeACP(goos, path, version string) bool {
+	// Linux has no desktop launcher. A PATH dsh on the ACP release line is
+	// still eligible, and the caller probes the ACP handshake before use.
+	if goos == "linux" {
+		return agent.CheckMinCLIVersionFor(version, "0.3.0") == nil
+	}
 	var official string
 	switch goos {
 	case "darwin":
