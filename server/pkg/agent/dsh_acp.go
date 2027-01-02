@@ -623,9 +623,13 @@ func (b *dshACPBackend) executeTurn(runCtx context.Context, p *dshACPProcess, op
 			p.abort()
 		}
 	}()
+	// v0.19.2 turned FreshFallbackPrompt into a lazy renderer (MUL-11498).
+	// Use the same selection Hermes uses: the full fallback prompt only when a
+	// resume was expected but did not land, with the continuity notice once.
+	turnPrompt, _ := opts.promptForSession(prompt, resumeID != "")
 	response, err := p.client.requestAndNotifySent(p.ctx, "session/prompt", map[string]any{
 		"sessionId": id,
-		"prompt":    []map[string]string{{"type": "text", "text": hermesTurnTextWithFallback(prompt, opts.FreshFallbackPrompt, opts.ResumeExpected, resumeID != "", opts.ResumeContinuityNotice) + notice}},
+		"prompt":    []map[string]string{{"type": "text", "text": opts.turnText(turnPrompt, resumeID != "") + notice}},
 	}, func() { close(promptSent) })
 	close(turnDone)
 	streaming.Store(false)
